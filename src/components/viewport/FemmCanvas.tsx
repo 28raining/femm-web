@@ -45,7 +45,9 @@ export function FemmCanvas() {
   const [size, setSize] = useState({ width: 800, height: 600 });
   const [camera, setCamera] = useState<Camera>({ cx: 0, cy: 0, zoom: 5 });
   const cameraRef = useRef(camera);
-  cameraRef.current = camera;
+  useEffect(() => {
+    cameraRef.current = camera;
+  }, [camera]);
 
   const isPanningRef = useRef(false);
   const panStartRef = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
@@ -104,18 +106,6 @@ export function FemmCanvas() {
       return {
         x: cam.cx + (sx - w / 2) / cam.zoom,
         y: cam.cy - (sy - h / 2) / cam.zoom,
-      };
-    },
-    [size]
-  );
-
-  const worldToScreen = useCallback(
-    (wx: number, wy: number, cam = cameraRef.current) => {
-      const w = size.width;
-      const h = size.height;
-      return {
-        x: w / 2 + (wx - cam.cx) * cam.zoom,
-        y: h / 2 - (wy - cam.cy) * cam.zoom,
       };
     },
     [size]
