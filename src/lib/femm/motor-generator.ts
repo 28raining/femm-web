@@ -43,7 +43,7 @@ export const DEFAULT_MOTOR_PARAMS: MotorParams = {
   stackDepth: 50,
   turnsPerSlot: 24,
   phaseAmps: 12,
-  elecAngleDeg: 0,
+  elecAngleDeg: 270,
 };
 
 // Realistic M-19 29-gauge electrical silicon steel B-H curve
@@ -176,17 +176,25 @@ export function generateSpmMotorDocument(p: MotorParams): FemmDocument {
     addSeg(nBL, nTL, "", 0, 1.5);
     addArc(nTR, nTL, slotOpeningDeg, "", 0, 3);
 
-    // 3-phase winding pattern: A+, A-, B+, B-, C+, C- (concentrated / distributed)
-    const phaseIdx = Math.floor((s * 3) / p.numSlots) % 3;
-    const phaseNames = ["Phase A", "Phase B", "Phase C"];
-    const sign = s % 2 === 0 ? 1 : -1;
+    // Automatic 3-phase winding assignment by electrical slot angle (works for 12s/8p, 12s/10p, 18s/12p, 24s/8p, etc.)
+    const slotElecDeg = (((s * (p.numPoles / 2) * 360) / p.numSlots) % 360 + 360) % 360;
+    const sector = Math.floor(((slotElecDeg + 30) % 360) / 60); // 0:A+, 1:C-, 2:B+, 3:A-, 4:C+, 5:B-
+    const sectorMap: Array<[string, number]> = [
+      ["Phase A", 1],
+      ["Phase C", -1],
+      ["Phase B", 1],
+      ["Phase A", -1],
+      ["Phase C", 1],
+      ["Phase B", -1],
+    ];
+    const [phaseName, sign] = sectorMap[sector];
     const midPt = polar((p.statorIR + slotBottomR) * 0.5, centerDeg);
     blockLabels.push({
       x: midPt.x,
       y: midPt.y,
       blockType: "Copper Winding",
       maxArea: 1.5,
-      inCircuit: phaseNames[phaseIdx],
+      inCircuit: phaseName,
       magDir: 0,
       magDirFctn: "",
       inGroup: 0,
@@ -223,7 +231,23 @@ export function generateSpmMotorDocument(p: MotorParams): FemmDocument {
   addCircle(gapOuterR, "AGE_SlidingBand", 0, 2);
   addCircle(gapInnerR, "AGE_SlidingBand", 1, 2);
 
-  // Air labels in stator-side airgap and rotor-side airgap (between gap rings is empty = sliding band)
+  // Sliding-band annulus MUST be marked <No Mesh> so FEMM couples inner/outer rings analytically
+  const slidingMid = (gapOuterR + gapInnerR) * 0.5;
+  blockLabels.push({
+    x: slidingMid * Math.cos(0.2),
+    y: slidingMid * Math.sin(0.2),
+    blockType: "<No Mesh>",
+    maxArea: 0,
+    inCircuit: "<None>",
+    magDir: 0,
+    magDirFctn: "",
+    inGroup: 0,
+    turns: 1,
+    isExternal: false,
+    isDefault: false,
+  });
+
+  // Air labels in stator-side airgap and rotor-side airgap
   const statorGapMid = (p.statorIR + gapOuterR) * 0.5;
   blockLabels.push({
     x: statorGapMid * Math.cos(0.12),
@@ -449,16 +473,16 @@ export function generateSpmMotorDocument(p: MotorParams): FemmDocument {
 
   const rad = (p.elecAngleDeg * Math.PI) / 180;
   const circuits: MagCircuit[] = [
-    { name: "Phase A", amps: { re: p.phaseAmps * Math.sin(rad), im: 0 }, type: 0 },
+    { name: "Phase A", amps: { re: p.phaseAmps * Math.sin(rad), im: 0 }, type: 1 },
     {
       name: "Phase B",
       amps: { re: p.phaseAmps * Math.sin(rad - (2 * Math.PI) / 3), im: 0 },
-      type: 0,
+      type: 1,
     },
     {
       name: "Phase C",
       amps: { re: p.phaseAmps * Math.sin(rad + (2 * Math.PI) / 3), im: 0 },
-      type: 0,
+      type: 1,
     },
   ];
 
@@ -534,8 +558,8 @@ export function generateCoaxCapacitorDocument(
     boundaries: [],
     pointProps: [],
     circuits: [
-      { name: "Inner Core", v: voltage, q: 0, type: 0 },
-      { name: "Outer Shield", v: 0, q: 0, type: 0 },
+      { name: "Inner Core", v: voltage, q: 0, type: 1 },
+      { name: "Outer Shield", v: 0, q: 0, type: 1 },
     ],
   };
 }
@@ -667,8 +691,8 @@ export function generateBusbarCurrentDocument(voltage = 0.05): FemmDocument {
     boundaries: [],
     pointProps: [],
     circuits: [
-      { name: "Terminal In", vc: { re: voltage, im: 0 }, qc: { re: 0, im: 0 }, type: 0 },
-      { name: "Terminal Out", vc: { re: 0, im: 0 }, qc: { re: 0, im: 0 }, type: 0 },
+      { name: "Terminal In", vc: { re: voltage, im: 0 }, qc: { re: 0, im: 0 }, type: 1 },
+      { name: "Terminal Out", vc: { re: 0, im: 0 }, qc: { re: 0, im: 0 }, type: 1 },
     ],
   };
 }
