@@ -1,0 +1,3 @@
+[submodule "third_party/femm-qt"]
+	path = third_party/femm-qt
+	url = https://github.com/dcm3c/femm-qt.git
