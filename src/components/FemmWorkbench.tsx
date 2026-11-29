@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   BookOpen,
+  Bot,
   Cpu,
   Download,
   FileCode2,
@@ -24,6 +25,7 @@ import {
 import { LeftToolRail } from "@/components/cad/LeftToolRail";
 import { InspectorPanel } from "@/components/inspector/InspectorPanel";
 import { MaterialDialog } from "@/components/materials/MaterialDialog";
+import { McpDialog } from "@/components/mcp/McpDialog";
 import { ScriptConsole } from "@/components/scripting/ScriptConsole";
 import { SweepStudio } from "@/components/sweeps/SweepStudio";
 import { TemplateDialog } from "@/components/templates/TemplateDialog";
@@ -44,6 +46,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FemmCanvas } from "@/components/viewport/FemmCanvas";
+import { withBasePath } from "@/lib/base-path";
+import { installBrowserMcp } from "@/lib/mcp/browser-mcp";
 import {
   createEmptyDocument,
   PHYSICS_META,
@@ -88,6 +92,7 @@ export function FemmWorkbench() {
   const [materialsOpen, setMaterialsOpen] = useState(false);
   const [sweepsOpen, setSweepsOpen] = useState(false);
   const [scriptOpen, setScriptOpen] = useState(false);
+  const [mcpOpen, setMcpOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [licensesOpen, setLicensesOpen] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
@@ -97,6 +102,11 @@ export function FemmWorkbench() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bootStartedRef = useRef(false);
 
+  // Register window.femm + WebMCP navigator.modelContext tools for LLM interaction
+  useEffect(() => {
+    return installBrowserMcp();
+  }, []);
+
   // Boot WASM engine and auto-load the official FEMM 5.0 SPM Motor example
   useEffect(() => {
     if (bootStartedRef.current) return;
@@ -104,7 +114,7 @@ export function FemmWorkbench() {
     (async () => {
       await initEngine();
       try {
-        const resp = await fetch("/femm-data/examples/my_SPM_motor_AGB.fem");
+        const resp = await fetch(withBasePath("/femm-data/examples/my_SPM_motor_AGB.fem"));
         if (resp.ok) {
           const text = await resp.text();
           await loadRawFile(0, "my_SPM_motor_AGB.fem", text, false);
@@ -344,6 +354,17 @@ export function FemmWorkbench() {
           <Button
             size="sm"
             variant="ghost"
+            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white hidden sm:inline-flex"
+            onClick={() => setMcpOpen(true)}
+            title="Browser MCP & LLM Tool API (window.femm / WebMCP)"
+          >
+            <Bot className="mr-1.5 h-3.5 w-3.5 text-cyan-400" />
+            <span className="hidden xl:inline">MCP</span>
+          </Button>
+
+          <Button
+            size="sm"
+            variant="ghost"
             className="h-8 px-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white md:hidden"
             onClick={() => setMobileInspectorOpen((v) => !v)}
             title="Toggle Inspector"
@@ -463,6 +484,7 @@ export function FemmWorkbench() {
       <MaterialDialog open={materialsOpen} onOpenChange={setMaterialsOpen} />
       <SweepStudio open={sweepsOpen} onOpenChange={setSweepsOpen} />
       <ScriptConsole open={scriptOpen} onOpenChange={setScriptOpen} />
+      <McpDialog open={mcpOpen} onOpenChange={setMcpOpen} />
 
       {/* Saved Browser Projects Dialog */}
       <Dialog open={projectsOpen} onOpenChange={setProjectsOpen}>
@@ -535,7 +557,7 @@ export function FemmWorkbench() {
               <strong>Core Engine, Mesher &amp; Post-Processor (<code>femm_core.wasm</code>):</strong>{" "}
               Built from upstream <code>tangle/</code>, <code>common/</code>, and <code>libfemm/</code> under the{" "}
               <a
-                href="/licenses/LICENSE-FEMM-MIT.txt"
+                href={withBasePath("/licenses/LICENSE-FEMM-MIT.txt")}
                 target="_blank"
                 rel="noreferrer"
                 className="text-sky-400 underline"
@@ -548,7 +570,7 @@ export function FemmWorkbench() {
               <strong>Finite Element Solvers (<code>fkn.wasm</code>, <code>belasolv.wasm</code>, <code>hsolv.wasm</code>, <code>csolv.wasm</code>):</strong>{" "}
               Built from upstream <code>solvers/</code> under the{" "}
               <a
-                href="/licenses/LICENSE-FEMM-SOLVERS-GPLv3.txt"
+                href={withBasePath("/licenses/LICENSE-FEMM-SOLVERS-GPLv3.txt")}
                 target="_blank"
                 rel="noreferrer"
                 className="text-sky-400 underline"

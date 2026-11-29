@@ -63,8 +63,10 @@ export interface WorkspaceState {
   gridStep: number;
   showGeometryOverlay: boolean;
   showLabelsOverlay: boolean;
+  showRegionFills: boolean;
 
   mesh: MeshPreviewData | null;
+  regionMesh: MeshPreviewData | null;
   isMeshing: boolean;
 
   solution: SolutionSummary | null;
@@ -112,9 +114,10 @@ export interface WorkspaceState {
   setDefaultArcAngle: (deg: number) => void;
   setContourPoints: (pts: Array<{ x: number; y: number }>) => void;
 
-  setSnapOptions: (opts: Partial<{ gridSnap: boolean; nodeSnap: boolean; showGrid: boolean; gridStep: number; showGeometryOverlay: boolean; showLabelsOverlay: boolean }>) => void;
+  setSnapOptions: (opts: Partial<{ gridSnap: boolean; nodeSnap: boolean; showGrid: boolean; gridStep: number; showGeometryOverlay: boolean; showLabelsOverlay: boolean; showRegionFills: boolean }>) => void;
   setPlotOptions: (opts: Partial<{ colormap: ColormapId; showDensity: boolean; showContours: boolean; numContours: number; showMeshOverlay: boolean; showVectors: boolean; autoScale: boolean; scaleMin: number; scaleMax: number }>) => void;
 
+  refreshRegionMesh: () => Promise<void>;
   runMeshPreview: () => Promise<void>;
   runSolve: () => Promise<void>;
   cancelSolve: () => void;
@@ -132,6 +135,8 @@ export interface WorkspaceState {
 }
 
 const MAX_HISTORY = 60;
+let regionMeshReqId = 0;
+let regionMeshTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   projectId: "default-motor",
@@ -157,8 +162,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   gridStep: 1,
   showGeometryOverlay: true,
   showLabelsOverlay: true,
+  showRegionFills: true,
 
   mesh: null,
+  regionMesh: null,
   isMeshing: false,
 
   solution: null,
@@ -216,6 +223,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       pendingStartNode: null,
       gridStep: computeNiceGridStep(doc),
       mesh: null,
+      regionMesh: null,
       solution: null,
       solutionText: null,
       fieldKey: meta.defaultField,
@@ -228,6 +236,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       errorMessage: null,
       statusMessage: `Loaded ${name ?? meta.name} (${doc.nodes.length} nodes, ${doc.segments.length} segs, ${doc.arcs.length} arcs)`,
     });
+    void get().refreshRegionMesh();
   },
 
   updateDoc: (updater, recordHistory = true) => {
@@ -240,6 +249,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       past: recordHistory ? [...s.past.slice(-(MAX_HISTORY - 1)), prev] : s.past,
       future: recordHistory ? [] : s.future,
     }));
+    if (regionMeshTimer) clearTimeout(regionMeshTimer);
+    regionMeshTimer = setTimeout(() => {
+      void get().refreshRegionMesh();
+    }, 280);
   },
 
   undo: () => {
@@ -283,6 +296,33 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setSnapOptions: (opts) => set((s) => ({ ...s, ...opts })),
   setPlotOptions: (opts) => set((s) => ({ ...s, ...opts })),
 
+  refreshRegionMesh: async () => {
+    const { doc, isSolving, isMeshing } = get();
+    if (isSolving || isMeshing) return;
+    if (doc.nodes.length < 3 || doc.blockLabels.length === 0) {
+      set({ regionMesh: null });
+      return;
+    }
+    const reqId = ++regionMeshReqId;
+    try {
+      const ser = await femmEngine.serializeDocument(doc.physics, doc);
+      if (!ser.ok || !ser.text || reqId !== regionMeshReqId) return;
+      const meshRes = await femmEngine.meshPreview(doc.physics, ser.text);
+      if (!meshRes.ok || reqId !== regionMeshReqId) return;
+      set({
+        regionMesh: {
+          numNodes: meshRes.numNodes,
+          numElements: meshRes.numElements,
+          coords: meshRes.coords,
+          triangles: meshRes.triangles,
+          regions: meshRes.regions,
+        },
+      });
+    } catch {
+      // Silently ignore partial/unclosed geometry during active CAD sketching
+    }
+  },
+
   runMeshPreview: async () => {
     const { doc } = get();
     set({ isMeshing: true, errorMessage: null, statusMessage: "Meshing with Tangle..." });
@@ -291,14 +331,16 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       if (!ser.ok || !ser.text) throw new Error(ser.error || "Failed to serialize document");
       const meshRes = await femmEngine.meshPreview(doc.physics, ser.text);
       if (!meshRes.ok) throw new Error(meshRes.error);
+      const nextMesh: MeshPreviewData = {
+        numNodes: meshRes.numNodes,
+        numElements: meshRes.numElements,
+        coords: meshRes.coords,
+        triangles: meshRes.triangles,
+        regions: meshRes.regions,
+      };
       set({
-        mesh: {
-          numNodes: meshRes.numNodes,
-          numElements: meshRes.numElements,
-          coords: meshRes.coords,
-          triangles: meshRes.triangles,
-          regions: meshRes.regions,
-        },
+        mesh: nextMesh,
+        regionMesh: nextMesh,
         viewMode: "mesh",
         isMeshing: false,
         statusMessage: `Mesh ready: ${meshRes.numNodes.toLocaleString()} nodes, ${meshRes.numElements.toLocaleString()} elements`,

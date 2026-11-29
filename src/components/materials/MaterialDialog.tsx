@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { withBasePath } from "@/lib/base-path";
 import {
   parseMaterialLibraryDat,
   type MaterialLibraryItem,
@@ -106,7 +107,7 @@ export function MaterialDialog({
     (async () => {
       try {
         setLoading(true);
-        const resp = await fetch(`/femm-data/matlibs/${meta.matlibFile}`);
+        const resp = await fetch(withBasePath(`/femm-data/matlibs/${meta.matlibFile}`));
         const text = await resp.text();
         if (cancelled) return;
         const parsed = parseMaterialLibraryDat(doc.physics, text);

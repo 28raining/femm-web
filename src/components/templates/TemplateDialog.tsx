@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { withBasePath } from "@/lib/base-path";
 import {
   DEFAULT_MOTOR_PARAMS,
   generateBusbarCurrentDocument,
@@ -128,7 +129,7 @@ export function TemplateDialog({
   const loadExample = async (ex: ExampleEntry, autoSolve = false) => {
     setLoadingFile(ex.file);
     try {
-      const resp = await fetch(`/femm-data/examples/${ex.file}`);
+      const resp = await fetch(withBasePath(`/femm-data/examples/${ex.file}`));
       const text = await resp.text();
       await loadRawFile(ex.physics, ex.file, text, false);
       onOpenChange(false);

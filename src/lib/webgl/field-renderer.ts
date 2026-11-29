@@ -49,6 +49,29 @@ void main() {
 }
 `;
 
+const REGION_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_pos;
+layout(location = 1) in vec4 a_color;
+uniform vec2 u_center;
+uniform vec2 u_scale;
+out vec4 v_color;
+void main() {
+  vec2 ndc = (a_pos - u_center) * u_scale;
+  gl_Position = vec4(ndc, 0.0, 1.0);
+  v_color = a_color;
+}
+`;
+
+const REGION_FS = `#version 300 es
+precision highp float;
+in vec4 v_color;
+out vec4 outColor;
+void main() {
+  outColor = v_color;
+}
+`;
+
 function compileShader(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
   const shader = gl.createShader(type)!;
   gl.shaderSource(shader, src);
@@ -80,12 +103,18 @@ export class FemmWebGLRenderer {
   private gl: WebGL2RenderingContext;
   private densityProg: WebGLProgram;
   private lineProg: WebGLProgram;
+  private regionProg: WebGLProgram;
   private lutTex: WebGLTexture;
 
   private densityVao: WebGLVertexArrayObject;
   private densityPosBuf: WebGLBuffer;
   private densityValBuf: WebGLBuffer;
   private densityVertCount = 0;
+
+  private regionVao: WebGLVertexArrayObject;
+  private regionPosBuf: WebGLBuffer;
+  private regionColorBuf: WebGLBuffer;
+  private regionVertCount = 0;
 
   private meshVao: WebGLVertexArrayObject;
   private meshBuf: WebGLBuffer;
@@ -107,6 +136,7 @@ export class FemmWebGLRenderer {
     this.gl = gl;
     this.densityProg = createProgram(gl, DENSITY_VS, DENSITY_FS);
     this.lineProg = createProgram(gl, LINE_VS, LINE_FS);
+    this.regionProg = createProgram(gl, REGION_VS, REGION_FS);
 
     this.lutTex = gl.createTexture()!;
     this.setColormap("turbo");
@@ -138,6 +168,18 @@ export class FemmWebGLRenderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.contourBuf);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    // Region Fill VAO
+    this.regionVao = gl.createVertexArray()!;
+    this.regionPosBuf = gl.createBuffer()!;
+    this.regionColorBuf = gl.createBuffer()!;
+    gl.bindVertexArray(this.regionVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.regionPosBuf);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.regionColorBuf);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
 
     gl.bindVertexArray(null);
   }
@@ -191,6 +233,56 @@ export class FemmWebGLRenderer {
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.densityValBuf);
     gl.bufferData(gl.ARRAY_BUFFER, values, gl.DYNAMIC_DRAW);
+  }
+
+  uploadRegionFills(
+    coords: Float32Array,
+    triangles: Int32Array,
+    regions: Int32Array,
+    labelColors: Array<[number, number, number, number]>
+  ) {
+    const gl = this.gl;
+    const nEl = Math.floor(triangles.length / 3);
+    const pos = new Float32Array(nEl * 6);
+    const col = new Float32Array(nEl * 12);
+    let outVerts = 0;
+
+    for (let e = 0; e < nEl; e++) {
+      const regIdx = regions[e];
+      const rgba = regIdx >= 0 && regIdx < labelColors.length ? labelColors[regIdx] : null;
+      if (!rgba || rgba[3] <= 0.001) continue;
+
+      const i0 = triangles[e * 3];
+      const i1 = triangles[e * 3 + 1];
+      const i2 = triangles[e * 3 + 2];
+
+      const p = outVerts * 2;
+      pos[p] = coords[i0 * 2];
+      pos[p + 1] = coords[i0 * 2 + 1];
+      pos[p + 2] = coords[i1 * 2];
+      pos[p + 3] = coords[i1 * 2 + 1];
+      pos[p + 4] = coords[i2 * 2];
+      pos[p + 5] = coords[i2 * 2 + 1];
+
+      const c = outVerts * 4;
+      for (let k = 0; k < 3; k++) {
+        col[c + k * 4] = rgba[0];
+        col[c + k * 4 + 1] = rgba[1];
+        col[c + k * 4 + 2] = rgba[2];
+        col[c + k * 4 + 3] = rgba[3];
+      }
+      outVerts += 3;
+    }
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.regionPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, pos.subarray(0, outVerts * 2), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.regionColorBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, col.subarray(0, outVerts * 4), gl.STATIC_DRAW);
+    this.regionVertCount = outVerts;
+  }
+
+  clearRegionFills() {
+    this.regionVertCount = 0;
   }
 
   uploadContours(
@@ -271,6 +363,7 @@ export class FemmWebGLRenderer {
     cx: number;
     cy: number;
     zoom: number; // pixels per world unit
+    showRegions?: boolean;
     showDensity: boolean;
     minVal: number;
     maxVal: number;
@@ -288,6 +381,14 @@ export class FemmWebGLRenderer {
 
     const scaleX = (2 * opts.zoom) / Math.max(1, opts.width);
     const scaleY = (2 * opts.zoom) / Math.max(1, opts.height);
+
+    if (opts.showRegions && this.regionVertCount > 0) {
+      gl.useProgram(this.regionProg);
+      gl.uniform2f(gl.getUniformLocation(this.regionProg, "u_center"), opts.cx, opts.cy);
+      gl.uniform2f(gl.getUniformLocation(this.regionProg, "u_scale"), scaleX, scaleY);
+      gl.bindVertexArray(this.regionVao);
+      gl.drawArrays(gl.TRIANGLES, 0, this.regionVertCount);
+    }
 
     if (opts.showDensity && this.densityVertCount > 0) {
       gl.useProgram(this.densityProg);
@@ -327,13 +428,17 @@ export class FemmWebGLRenderer {
     const gl = this.gl;
     gl.deleteBuffer(this.densityPosBuf);
     gl.deleteBuffer(this.densityValBuf);
+    gl.deleteBuffer(this.regionPosBuf);
+    gl.deleteBuffer(this.regionColorBuf);
     gl.deleteBuffer(this.meshBuf);
     gl.deleteBuffer(this.contourBuf);
     gl.deleteVertexArray(this.densityVao);
+    gl.deleteVertexArray(this.regionVao);
     gl.deleteVertexArray(this.meshVao);
     gl.deleteVertexArray(this.contourVao);
     gl.deleteTexture(this.lutTex);
     gl.deleteProgram(this.densityProg);
     gl.deleteProgram(this.lineProg);
+    gl.deleteProgram(this.regionProg);
   }
 }

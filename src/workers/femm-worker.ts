@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { BASE_PATH } from "../lib/base-path";
 import type { PhysicsType } from "../lib/femm/types";
 
 type SolverName = "fkn" | "belasolv" | "hsolv" | "csolv";
@@ -96,7 +97,7 @@ let session: SolutionSessionInstance | null = null;
 const solverFactoryCache = new Map<SolverName, Promise<(opts: Record<string, unknown>) => Promise<EmscriptenSolverModule>>>();
 
 function getBaseOrigin(): string {
-  return self.location.origin;
+  return `${self.location.origin}${BASE_PATH}`;
 }
 
 async function dynamicImportModule(url: string): Promise<{ default: (opts: Record<string, unknown>) => Promise<unknown> }> {

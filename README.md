@@ -16,11 +16,25 @@ A 100% client-side, browser-executed multi-physics Finite Element Method studio 
 - **Modern Interactive WebGL2 + Canvas2D CAD & Post-Processor**:
   - GPU-accelerated triangular density plots, iso-contour lines, mesh wireframes, vector arrows, AC complex phase slider, live cursor field probe, block integrals, air-gap Br/Bθ plots, and contour line integrals with CSV export.
   - Interactive CAD drafting (nodes, segments, arcs, block labels, contours) with snapping, transforms, PSLG enforcement, Open Boundary (`makeabc`) wizard, and DXF import/export.
-- **Motor-Design Workbench, Material Library & Parallel Sweep Studio**:
+- **Motor-Design Workbench, Material Library, Parallel Sweeps & Browser MCP**:
   - Built-in parametric Surface Permanent Magnet (SPM/BLDC/PMSM) motor generator plus electrostatics, heat flow, and current flow starters and 11 bundled upstream FEMM 5.0 examples.
+  - Color-coded CAD region fills by material and circuit (e.g., distinct colors per phase winding, magnets, steel, and air) with collision-decluttered labels.
   - Searchable upstream material library (`matlib.dat`, `statlib.dat`, `heatlib.dat`, `condlib.dat`) with interactive nonlinear B-H curve plotting.
   - Multi-worker parallel parametric & rotor-angle sweep studio (sliding-band load torque, cogging torque, group rotation, current/voltage/temperature sweeps) fanning out across browser CPU cores.
   - Sandboxed JS automation console exposing async FEMM-style scripting verbs (`mi_*`, `mo_*`).
+  - **Browser MCP & WebMCP API (`window.femm` + `navigator.modelContext`)**: Exposes 15 JSON-Schema-described tools (`femm_get_state`, `femm_generate_motor`, `femm_edit_geometry`, `femm_set_circuit`, `femm_mesh`, `femm_solve`, `femm_probe_point`, `femm_block_integrals`, `femm_contour_integral`, `femm_run_sweep`, `femm_set_view`, `femm_export_model`, etc.) so LLMs connected via Playwright/Chrome DevTools MCP or WebMCP can drive the live static GitHub Pages app directly.
+
+## Hosting on GitHub Pages
+
+A GitHub Actions workflow (`.github/workflows/deploy-pages.yml`) is included for zero-backend static deployment:
+
+1. In your GitHub repository settings, go to **Pages** and set **Source** to **GitHub Actions**.
+2. Push to `main` (or trigger the **Deploy FEMM Web to GitHub Pages** workflow manually).
+3. To test a GitHub Pages static export locally:
+
+```bash
+NEXT_STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/femm-web npm run build
+```
 
 ## Running Locally
 
