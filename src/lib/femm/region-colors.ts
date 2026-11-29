@@ -60,7 +60,7 @@ export function getRegionColor(
     return {
       key: `${blockType} [${inCircuit}]`,
       hex: c.hex,
-      rgba: [c.rgb[0], c.rgb[1], c.rgb[2], 0.52],
+      rgba: [c.rgb[0], c.rgb[1], c.rgb[2], 0.62],
       isHole: false,
     };
   }
@@ -76,7 +76,7 @@ export function getRegionColor(
     return {
       key: blockType,
       hex: "#a855f7",
-      rgba: [0.66, 0.33, 0.97, 0.46],
+      rgba: [0.66, 0.33, 0.97, 0.56],
       isHole: false,
     };
   }
@@ -95,7 +95,7 @@ export function getRegionColor(
     return {
       key: blockType,
       hex: "#60a5fa",
-      rgba: [0.23, 0.51, 0.96, 0.26],
+      rgba: [0.23, 0.51, 0.96, 0.34],
       isHole: false,
     };
   }

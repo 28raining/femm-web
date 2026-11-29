@@ -190,7 +190,9 @@ export function FemmCanvas() {
       r.clearRegionFills();
       return;
     }
-    const colors = doc.blockLabels.map(
+    // Tangle assigns 1-based region_attrib over [NumBlockLabels] only (excluding <No Mesh> holes written to [NumHoles])
+    const meshedLabels = doc.blockLabels.filter((b) => b.blockType !== "<No Mesh>");
+    const colors = meshedLabels.map(
       (b) => getRegionColor(doc, b.blockType, b.inCircuit).rgba
     );
     r.uploadRegionFills(regionMesh.coords, regionMesh.triangles, regionMesh.regions, colors);
