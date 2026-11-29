@@ -128,7 +128,7 @@ export class FemmWebGLRenderer {
     const gl = canvas.getContext("webgl2", {
       antialias: true,
       alpha: true,
-      premultipliedAlpha: false,
+      premultipliedAlpha: true,
     });
     if (!gl) {
       throw new Error("WebGL2 is not supported in this browser");
@@ -377,7 +377,12 @@ export class FemmWebGLRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFuncSeparate(
+      gl.SRC_ALPHA,
+      gl.ONE_MINUS_SRC_ALPHA,
+      gl.ONE,
+      gl.ONE_MINUS_SRC_ALPHA
+    );
 
     const scaleX = (2 * opts.zoom) / Math.max(1, opts.width);
     const scaleY = (2 * opts.zoom) / Math.max(1, opts.height);
