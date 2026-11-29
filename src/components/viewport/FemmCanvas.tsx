@@ -466,10 +466,11 @@ export function FemmCanvas() {
 
       // Block Labels (color-coded dots + collision-decluttered high-contrast pill badges)
       if (showLabelsOverlay) {
+        const meshedDocLabels = doc.blockLabels.filter((b) => b.blockType !== "<No Mesh>");
         const rawLabels =
           viewMode === "solution" && solution
             ? solution.labels.map((l) => {
-                const matchDoc = doc.blockLabels[l.index];
+                const matchDoc = meshedDocLabels[l.index];
                 const info = getRegionColor(doc, l.material, matchDoc?.inCircuit);
                 return {
                   idx: l.index,
