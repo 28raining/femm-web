@@ -283,11 +283,18 @@ export function FemmCanvas() {
 
     // Adaptive engineering grid (only in preprocess/mesh or when density is hidden)
     if (showGrid && (viewMode !== "solution" || !showDensity)) {
-      const minPx = 28;
-      const rawStep = minPx / camera.zoom;
-      const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1e-9, rawStep))));
-      const norm = rawStep / mag;
-      const step = norm < 2 ? mag : norm < 5 ? 2 * mag : 5 * mag;
+      let step: number;
+      if (gridSnap && gridStep > 0) {
+        // Match the actual snap grid step (coarsen by clean multiples if zoomed far out)
+        step = gridStep;
+        while (step * camera.zoom < 14) step *= 2;
+      } else {
+        const minPx = 28;
+        const rawStep = minPx / camera.zoom;
+        const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1e-9, rawStep))));
+        const norm = rawStep / mag;
+        step = norm < 2 ? mag : norm < 5 ? 2 * mag : 5 * mag;
+      }
       const left = camera.cx - size.width / (2 * camera.zoom);
       const right = camera.cx + size.width / (2 * camera.zoom);
       const bottom = camera.cy - size.height / (2 * camera.zoom);
@@ -432,10 +439,27 @@ export function FemmCanvas() {
         }
       }
 
-      // Block Labels
+      // Block Labels (color-coded dots + collision-decluttered high-contrast pill badges)
       if (showLabelsOverlay) {
-        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-        const labelsToDraw =
+        const labelColor = (text: string, isHole: boolean) => {
+          if (isHole) return "#64748b";
+          const low = text.toLowerCase();
+          if (low.includes("magnet") || low.includes("ndfeb") || low.includes("ferrite") || low.includes("smco")) {
+            return "#c084fc";
+          }
+          if (low.includes("wire") || low.includes("copper") || low.includes("coil") || low.includes("winding") || low.includes("alumin")) {
+            return "#fbbf24";
+          }
+          if (low.includes("steel") || low.includes("iron") || low.includes("m-19") || low.includes("1018") || low.includes("core")) {
+            return "#38bdf8";
+          }
+          if (low.includes("air") || low.includes("vacuum")) {
+            return "#34d399";
+          }
+          return "#2dd4bf";
+        };
+
+        const rawLabels =
           viewMode === "solution" && solution
             ? solution.labels.map((l) => ({
                 idx: l.index,
@@ -457,27 +481,132 @@ export function FemmCanvas() {
                 isHole: b.blockType === "<No Mesh>" || b.blockType === "<None>",
               }));
 
-        for (const lbl of labelsToDraw) {
-          const p = w2s(lbl.x, lbl.y);
-          if (p.x < -60 || p.x > size.width + 60 || p.y < -30 || p.y > size.height + 30) continue;
-          ctx.fillStyle = lbl.selected
-            ? "#f43f5e"
-            : lbl.isHole
-              ? "#94a3b8"
-              : "#10b981";
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, lbl.selected ? 5 : 3.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "#090d16";
-          ctx.lineWidth = 1;
-          ctx.stroke();
-
-          // Only draw label text if zoomed in enough or selected
-          if (lbl.selected || labelsToDraw.length <= 28 || camera.zoom > 8) {
-            ctx.fillStyle = lbl.selected ? "#fda4af" : "rgba(226, 232, 240, 0.9)";
-            ctx.fillText(lbl.text, p.x + 7, p.y + 4);
+        // Find hovered label dot (within 16 px of cursor)
+        let hoveredIdx = -1;
+        if (cursorWorld) {
+          const curScr = w2s(cursorWorld.x, cursorWorld.y);
+          let bestDist = 16;
+          for (const lbl of rawLabels) {
+            const sp = w2s(lbl.x, lbl.y);
+            const d = Math.hypot(sp.x - curScr.x, sp.y - curScr.y);
+            if (d < bestDist) {
+              bestDist = d;
+              hoveredIdx = lbl.idx;
+            }
           }
         }
+
+        // First pass: draw all crisp color-coded block dots
+        const screenLabels = rawLabels
+          .map((lbl) => ({
+            ...lbl,
+            p: w2s(lbl.x, lbl.y),
+            color: labelColor(lbl.text, lbl.isHole),
+            hovered: lbl.idx === hoveredIdx,
+          }))
+          .filter((l) => l.p.x >= -40 && l.p.x <= size.width + 40 && l.p.y >= -30 && l.p.y <= size.height + 30);
+
+        for (const lbl of screenLabels) {
+          ctx.fillStyle = lbl.selected ? "#f43f5e" : lbl.hovered ? "#ffffff" : lbl.color;
+          ctx.beginPath();
+          ctx.arc(lbl.p.x, lbl.p.y, lbl.selected || lbl.hovered ? 5 : 3.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#090d16";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // Second pass: collision-avoidant high-contrast pill labels
+        ctx.font = "500 11px ui-sans-serif, system-ui, -apple-system, sans-serif";
+        ctx.textBaseline = "middle";
+
+        // Prioritize: hovered -> selected -> first unique instance of each label text -> remaining
+        const seenTexts = new Set<string>();
+        const prioritized = [...screenLabels].sort((a, b) => {
+          const pa = a.hovered ? 0 : a.selected ? 1 : 2;
+          const pb = b.hovered ? 0 : b.selected ? 1 : 2;
+          if (pa !== pb) return pa - pb;
+          // Prefer labels closer to the outside (larger radius) for cleaner radial placement
+          return Math.hypot(b.x, b.y) - Math.hypot(a.x, a.y);
+        });
+        const uniqueFirst: typeof screenLabels = [];
+        const duplicates: typeof screenLabels = [];
+        for (const lbl of prioritized) {
+          if (lbl.hovered || lbl.selected || !seenTexts.has(lbl.text)) {
+            seenTexts.add(lbl.text);
+            uniqueFirst.push(lbl);
+          } else {
+            duplicates.push(lbl);
+          }
+        }
+        const ordered = [...uniqueFirst, ...duplicates];
+
+        interface Box {
+          x0: number;
+          y0: number;
+          x1: number;
+          y1: number;
+        }
+        const placed: Box[] = [];
+        const padX = 6;
+        const pillH = 18;
+        const margin = 4;
+        const overlaps = (a: Box, b: Box) =>
+          !(a.x1 + margin < b.x0 || a.x0 - margin > b.x1 || a.y1 + margin < b.y0 || a.y0 - margin > b.y1);
+
+        const drawPill = (lbl: (typeof screenLabels)[number], bx: number, by: number, bw: number) => {
+          const r = 4;
+          ctx.fillStyle = lbl.hovered
+            ? "rgba(15, 23, 42, 0.96)"
+            : "rgba(9, 13, 22, 0.86)";
+          ctx.strokeStyle = lbl.selected
+            ? "rgba(244, 63, 94, 0.85)"
+            : lbl.hovered
+              ? "#ffffff"
+              : `${lbl.color}88`;
+          ctx.lineWidth = lbl.hovered || lbl.selected ? 1.25 : 0.9;
+
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, pillH, r);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = lbl.selected ? "#fda4af" : lbl.hovered ? "#ffffff" : "#f1f5f9";
+          ctx.fillText(lbl.text, bx + padX, by + pillH / 2 + 0.5);
+        };
+
+        for (const lbl of ordered) {
+          const textW = ctx.measureText(lbl.text).width;
+          const bw = textW + padX * 2;
+          const { x: px, y: py } = lbl.p;
+
+          // Candidate positions around the block dot: right, above, left, below
+          const candidates: Box[] = [
+            { x0: px + 8, y0: py - pillH / 2, x1: px + 8 + bw, y1: py + pillH / 2 },
+            { x0: px - bw / 2, y0: py - pillH - 7, x1: px + bw / 2, y1: py - 7 },
+            { x0: px - 8 - bw, y0: py - pillH / 2, x1: px - 8, y1: py + pillH / 2 },
+            { x0: px - bw / 2, y0: py + 7, x1: px + bw / 2, y1: py + 7 + pillH },
+          ];
+
+          let chosen: Box | null = null;
+          for (const c of candidates) {
+            if (c.x0 < 4 || c.x1 > size.width - 4 || c.y0 < 4 || c.y1 > size.height - 4) continue;
+            if (!placed.some((b) => overlaps(c, b))) {
+              chosen = c;
+              break;
+            }
+          }
+
+          // Always render hovered or selected label on top even if crowded
+          if (!chosen && (lbl.hovered || lbl.selected)) {
+            chosen = candidates[0];
+          }
+          if (!chosen) continue;
+
+          placed.push(chosen);
+          drawPill(lbl, chosen.x0, chosen.y0, bw);
+        }
+        ctx.textBaseline = "alphabetic";
       }
     }
 
@@ -503,18 +632,59 @@ export function FemmCanvas() {
       });
     }
 
-    // Pending segment/arc preview
+    // Live cursor snap reticle for CAD drawing tools
+    if (
+      cursorWorld &&
+      viewMode === "preprocess" &&
+      (tool === "node" || tool === "segment" || tool === "arc" || tool === "label" || tool === "contour")
+    ) {
+      const snapped = snapWorldPoint(cursorWorld.x, cursorWorld.y);
+      const sp = w2s(snapped.x, snapped.y);
+      const isNodeSnap = snapped.snappedNode >= 0;
+      ctx.strokeStyle = isNodeSnap ? "#facc15" : "#38bdf8";
+      ctx.lineWidth = isNodeSnap ? 2 : 1.25;
+      ctx.beginPath();
+      if (isNodeSnap) {
+        ctx.arc(sp.x, sp.y, 7, 0, Math.PI * 2);
+      } else {
+        ctx.moveTo(sp.x - 7, sp.y);
+        ctx.lineTo(sp.x + 7, sp.y);
+        ctx.moveTo(sp.x, sp.y - 7);
+        ctx.lineTo(sp.x, sp.y + 7);
+      }
+      ctx.stroke();
+    }
+
+    // Pending segment/arc preview (shows true curved arc when Draw Arc is active)
     if (pendingStartNode !== null && cursorWorld && doc.nodes[pendingStartNode]) {
       const start = doc.nodes[pendingStartNode];
       const snapped = snapWorldPoint(cursorWorld.x, cursorWorld.y);
-      const p0 = w2s(start.x, start.y);
-      const p1 = w2s(snapped.x, snapped.y);
       ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
       ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
+      if (tool === "arc") {
+        const circle = getArcCircle(start, snapped, defaultArcAngle);
+        if (circle) {
+          const steps = Math.max(16, Math.ceil(Math.abs(defaultArcAngle) / 4));
+          for (let s = 0; s <= steps; s++) {
+            const ang = circle.startAngle + (circle.sweepRad * s) / steps;
+            const pt = w2s(circle.cx + circle.r * Math.cos(ang), circle.cy + circle.r * Math.sin(ang));
+            if (s === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+        } else {
+          const p0 = w2s(start.x, start.y);
+          const p1 = w2s(snapped.x, snapped.y);
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+        }
+      } else {
+        const p0 = w2s(start.x, start.y);
+        const p1 = w2s(snapped.x, snapped.y);
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+      }
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -537,6 +707,10 @@ export function FemmCanvas() {
     contourPoints,
     pendingStartNode,
     showGrid,
+    gridSnap,
+    gridStep,
+    tool,
+    defaultArcAngle,
     showGeometryOverlay,
     showLabelsOverlay,
     mesh,
@@ -996,6 +1170,12 @@ export function FemmCanvas() {
             {doc.problemType === 1 ? "z" : "y"}:{" "}
             {cursorWorld ? cursorWorld.y.toFixed(3) : "—"} {unitName}
           </span>
+          {gridSnap && (
+            <>
+              <span className="text-slate-600">|</span>
+              <span className="text-amber-300">Grid Snap {gridStep} {unitName}</span>
+            </>
+          )}
         </div>
 
         {viewMode === "solution" && probeResult && probeResult.inside && (

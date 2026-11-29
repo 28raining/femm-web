@@ -13,7 +13,20 @@ import {
   type SolutionSummary,
   type VectorFieldData,
 } from "../femm/types";
+import { getDocumentBounds } from "../femm/geometry";
 import { femmEngine } from "../worker-pool";
+
+function computeNiceGridStep(doc: FemmDocument): number {
+  if (doc.nodes.length < 2) return 1;
+  const b = getDocumentBounds(doc);
+  const span = Math.max(b.maxX - b.minX, b.maxY - b.minY);
+  if (!Number.isFinite(span) || span <= 1e-6) return 1;
+  const raw = span / 40;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  const step = norm < 1.5 ? mag : norm < 3.5 ? 2 * mag : norm < 7.5 ? 5 * mag : 10 * mag;
+  return Number(step.toPrecision(3));
+}
 
 export type ViewMode = "preprocess" | "mesh" | "solution";
 export type CadTool = "select" | "node" | "segment" | "arc" | "label" | "contour" | "probe";
@@ -138,7 +151,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   pendingStartNode: null,
   defaultArcAngle: 90,
 
-  gridSnap: true,
+  gridSnap: false,
   nodeSnap: true,
   showGrid: true,
   gridStep: 1,
@@ -201,6 +214,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       selection: { nodes: [], segments: [], arcs: [], labels: [] },
       contourPoints: [],
       pendingStartNode: null,
+      gridStep: computeNiceGridStep(doc),
       mesh: null,
       solution: null,
       solutionText: null,
