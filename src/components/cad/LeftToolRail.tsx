@@ -175,8 +175,8 @@ export function LeftToolRail() {
             onClick={() => setTool(item.id)}
             className={`h-9 w-9 rounded-lg transition-colors ${
               active
-                ? "bg-sky-500 text-slate-950 hover:bg-sky-400 hover:text-slate-950"
-                : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                ? "bg-sky-500 text-black hover:bg-sky-400 hover:text-black"
+                : "text-slate-400 hover:bg-slate-800 hover:text-slate-50"
             }`}
           >
             <Icon className="h-4 w-4" />
@@ -192,7 +192,7 @@ export function LeftToolRail() {
         title="Undo (Ctrl+Z)"
         disabled={past.length === 0}
         onClick={undo}
-        className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+        className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-slate-50 disabled:opacity-30"
       >
         <Undo2 className="h-4 w-4" />
       </Button>
@@ -202,7 +202,7 @@ export function LeftToolRail() {
         title="Redo (Ctrl+Shift+Z)"
         disabled={future.length === 0}
         onClick={redo}
-        className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+        className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-slate-50 disabled:opacity-30"
       >
         <Redo2 className="h-4 w-4" />
       </Button>
@@ -218,7 +218,7 @@ export function LeftToolRail() {
               variant="ghost"
               title="Transform Selection (Move / Rotate)"
               disabled={!hasSelection}
-              className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+              className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-slate-50 disabled:opacity-30"
             >
               <Move className="h-4 w-4" />
             </Button>
@@ -301,7 +301,7 @@ export function LeftToolRail() {
         title="Delete Selected (Del)"
         disabled={!hasSelection}
         onClick={handleDelete}
-        className="h-8 w-8 text-slate-400 hover:bg-rose-950/60 hover:text-rose-400 disabled:opacity-30"
+        className="h-8 w-8 text-slate-400 hover:bg-rose-100 hover:text-rose-700 disabled:opacity-30 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
       >
         <Trash2 className="h-4 w-4" />
       </Button>
@@ -313,7 +313,7 @@ export function LeftToolRail() {
         variant="ghost"
         title="Enforce PSLG (Split Intersecting Segments)"
         onClick={() => void runEnforcePSLG()}
-        className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-white"
+        className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-slate-50"
       >
         <GitBranch className="h-4 w-4" />
       </Button>
@@ -323,7 +323,7 @@ export function LeftToolRail() {
         variant="ghost"
         title="Create Open Boundary (IABC / makeABC)"
         onClick={() => setAbcOpen(true)}
-        className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-white"
+        className="h-8 w-8 text-slate-400 hover:bg-slate-800 hover:text-slate-50"
       >
         <Orbit className="h-4 w-4" />
       </Button>
@@ -347,7 +347,7 @@ export function LeftToolRail() {
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 w-9 px-0 text-[10px] font-mono text-slate-400 hover:text-white"
+                className="h-7 w-9 px-0 text-[10px] font-mono text-slate-400 hover:text-slate-50"
                 title="Snap & Arc Settings"
               >
                 SNAP

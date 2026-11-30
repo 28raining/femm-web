@@ -222,7 +222,7 @@ export function MaterialDialog({
             {selected ? (
               <div className="space-y-3">
                 <div>
-                  <h4 className="text-sm font-semibold text-white">{selected.material.name}</h4>
+                  <h4 className="text-sm font-semibold text-slate-50">{selected.material.name}</h4>
                   <p className="text-[11px] text-slate-400">
                     {selected.folderPath.join(" › ") || "Root Library"}
                   </p>

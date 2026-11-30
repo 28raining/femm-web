@@ -16,7 +16,9 @@ import {
   Save,
   SlidersHorizontal,
   Sparkles,
+  Moon,
   Square,
+  Sun,
   Terminal,
   Upload,
   X,
@@ -48,6 +50,7 @@ import {
 import { FemmCanvas } from "@/components/viewport/FemmCanvas";
 import { withBasePath } from "@/lib/base-path";
 import { installBrowserMcp } from "@/lib/mcp/browser-mcp";
+import { toggleTheme, useTheme } from "@/lib/theme";
 import {
   createEmptyDocument,
   PHYSICS_META,
@@ -87,6 +90,7 @@ export function FemmWorkbench() {
     importDxfText,
     clearError,
   } = useWorkspaceStore();
+  const theme = useTheme();
 
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [materialsOpen, setMaterialsOpen] = useState(false);
@@ -219,11 +223,11 @@ export function FemmWorkbench() {
       <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-500 text-slate-950 font-bold">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-500 text-black font-bold">
               <Magnet className="h-4 w-4" />
             </div>
             <div className="hidden sm:block leading-tight">
-              <div className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-white">
+              <div className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-slate-50">
                 FEMM Web
                 <Badge className="bg-sky-500/15 text-sky-300 border-sky-500/30 font-mono text-[10px] px-1.5 py-0">
                   v{femmVersion}
@@ -244,7 +248,7 @@ export function FemmWorkbench() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-8 px-2.5 text-xs text-slate-300 hover:text-white"
+                  className="h-8 px-2.5 text-xs text-slate-300 hover:text-slate-50"
                 >
                   <FolderOpen className="mr-1.5 h-3.5 w-3.5" /> File
                 </Button>
@@ -312,7 +316,7 @@ export function FemmWorkbench() {
           <Button
             size="sm"
             variant="ghost"
-            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-slate-50"
             onClick={() => setTemplatesOpen(true)}
           >
             <Sparkles className="mr-1.5 h-3.5 w-3.5 text-amber-400" />
@@ -323,7 +327,7 @@ export function FemmWorkbench() {
           <Button
             size="sm"
             variant="ghost"
-            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-slate-50"
             onClick={() => setMaterialsOpen(true)}
           >
             <BookOpen className="mr-1.5 h-3.5 w-3.5 text-emerald-400" />
@@ -333,7 +337,7 @@ export function FemmWorkbench() {
           <Button
             size="sm"
             variant="ghost"
-            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-slate-50"
             onClick={() => setSweepsOpen(true)}
           >
             <Zap className="mr-1.5 h-3.5 w-3.5 text-sky-400" />
@@ -344,7 +348,7 @@ export function FemmWorkbench() {
           <Button
             size="sm"
             variant="ghost"
-            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white hidden sm:inline-flex"
+            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-slate-50 hidden sm:inline-flex"
             onClick={() => setScriptOpen(true)}
           >
             <Terminal className="mr-1.5 h-3.5 w-3.5 text-violet-400" />
@@ -354,7 +358,7 @@ export function FemmWorkbench() {
           <Button
             size="sm"
             variant="ghost"
-            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white hidden sm:inline-flex"
+            className="h-8 px-2.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-slate-50 hidden sm:inline-flex"
             onClick={() => setMcpOpen(true)}
             title="Browser MCP & LLM Tool API (window.femm / WebMCP)"
           >
@@ -365,11 +369,22 @@ export function FemmWorkbench() {
           <Button
             size="sm"
             variant="ghost"
-            className="h-8 px-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white md:hidden"
+            className="h-8 px-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-slate-50 md:hidden"
             onClick={() => setMobileInspectorOpen((v) => !v)}
             title="Toggle Inspector"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
+          </Button>
+
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8 w-8 px-0 text-slate-300 hover:bg-slate-800 hover:text-slate-50"
+            onClick={toggleTheme}
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           </Button>
 
           <div className="mx-1 h-5 w-px bg-slate-800" />
@@ -403,7 +418,7 @@ export function FemmWorkbench() {
               size="sm"
               disabled={doc.nodes.length === 0}
               onClick={() => void runSolve()}
-              className="h-8 bg-sky-500 px-3.5 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+              className="h-8 bg-sky-500 px-3.5 text-xs font-semibold text-black hover:bg-sky-400"
             >
               <Play className="mr-1.5 h-3.5 w-3.5 fill-current" /> Solve
             </Button>
@@ -413,12 +428,12 @@ export function FemmWorkbench() {
 
       {/* Error Toast Banner */}
       {errorMessage && (
-        <div className="flex items-center justify-between gap-3 border-b border-rose-500/40 bg-rose-950/70 px-4 py-1.5 text-xs text-rose-200">
+        <div className="flex items-center justify-between gap-3 border-b border-rose-500/40 bg-rose-950/80 px-4 py-1.5 text-xs text-rose-100">
           <div className="flex items-center gap-2 min-w-0">
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-200" />
             <span className="truncate">{errorMessage}</span>
           </div>
-          <button onClick={clearError} className="text-rose-300 hover:text-white">
+          <button onClick={clearError} className="text-rose-100 hover:text-white">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -471,7 +486,7 @@ export function FemmWorkbench() {
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm">
           <div className="rounded-xl border-2 border-dashed border-sky-400 bg-slate-900/90 px-10 py-8 text-center">
             <Upload className="mx-auto mb-2 h-8 w-8 text-sky-400" />
-            <p className="text-base font-semibold text-white">Drop FEMM or DXF File</p>
+            <p className="text-base font-semibold text-slate-50">Drop FEMM or DXF File</p>
             <p className="mt-1 text-xs text-slate-400">
               Supports .fem, .fee, .feh, .fec, .ans, .res, .anh, .anc, and .dxf
             </p>
@@ -507,7 +522,7 @@ export function FemmWorkbench() {
                   className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2"
                 >
                   <div>
-                    <div className="text-xs font-medium text-white">{p.name}</div>
+                    <div className="text-xs font-medium text-slate-50">{p.name}</div>
                     <div className="text-[10px] text-slate-400">
                       {PHYSICS_META[p.physics].name} •{" "}
                       {new Date(p.updatedAt).toLocaleString()}

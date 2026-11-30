@@ -22,8 +22,10 @@ import {
 import { getRegionColor, getRegionLegend } from "@/lib/femm/region-colors";
 import { LENGTH_UNITS, PHYSICS_META } from "@/lib/femm/types";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
+import { useTheme } from "@/lib/theme";
 import { getColormapCssGradient } from "@/lib/webgl/colormaps";
 import { FemmWebGLRenderer } from "@/lib/webgl/field-renderer";
+import { createWheelBudget, zoomFactorForPixels } from "@/lib/webgl/wheel-zoom";
 
 interface Camera {
   cx: number;
@@ -48,9 +50,12 @@ export function FemmCanvas() {
   const [size, setSize] = useState({ width: 800, height: 600 });
   const [camera, setCamera] = useState<Camera>({ cx: 0, cy: 0, zoom: 5 });
   const cameraRef = useRef(camera);
+  const sizeRef = useRef(size);
+  const theme = useTheme();
   useEffect(() => {
     cameraRef.current = camera;
-  }, [camera]);
+    sizeRef.current = size;
+  }, [camera, size]);
 
   const isPanningRef = useRef(false);
   const panStartRef = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
@@ -267,6 +272,7 @@ export function FemmCanvas() {
 
     // 1. WebGL2 pass
     const r = rendererRef.current;
+    const lightCanvas = theme === "light";
     if (r) {
       const minV = autoScale && fieldData ? fieldData.min : scaleMin;
       const maxV = autoScale && fieldData ? fieldData.max : scaleMax;
@@ -288,10 +294,18 @@ export function FemmCanvas() {
           (viewMode === "solution" && !!solution && showMeshOverlay),
         meshColor:
           viewMode === "mesh"
-            ? [0.35, 0.78, 0.95, 0.45]
-            : [1.0, 1.0, 1.0, 0.16],
+            ? lightCanvas
+              ? [0.05, 0.4, 0.58, 0.8]
+              : [0.35, 0.78, 0.95, 0.45]
+            : lightCanvas
+              ? [0.08, 0.1, 0.16, 0.35]
+              : [1.0, 1.0, 1.0, 0.16],
         showContours: viewMode === "solution" && !!solution && showContours,
-        contourColor: showDensity ? [0.06, 0.08, 0.12, 0.72] : [0.22, 0.85, 0.96, 0.9],
+        contourColor: showDensity
+          ? [0.06, 0.08, 0.12, 0.72]
+          : lightCanvas
+            ? [0.02, 0.4, 0.55, 0.95]
+            : [0.22, 0.85, 0.96, 0.9],
       });
     }
 
@@ -325,7 +339,7 @@ export function FemmCanvas() {
       const bottom = camera.cy - size.height / (2 * camera.zoom);
       const top = camera.cy + size.height / (2 * camera.zoom);
 
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
+      ctx.strokeStyle = lightCanvas ? "rgba(15, 23, 42, 0.12)" : "rgba(148, 163, 184, 0.09)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let gx = Math.floor(left / step) * step; gx <= right; gx += step) {
@@ -342,7 +356,12 @@ export function FemmCanvas() {
 
       // Origin axes
       const origin = w2s(0, 0);
-      ctx.strokeStyle = doc.problemType === 1 ? "rgba(251, 191, 36, 0.45)" : "rgba(148, 163, 184, 0.28)";
+      ctx.strokeStyle =
+        doc.problemType === 1
+          ? "rgba(217, 119, 6, 0.75)"
+          : lightCanvas
+            ? "rgba(15, 23, 42, 0.28)"
+            : "rgba(148, 163, 184, 0.28)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(origin.x, 0);
@@ -355,7 +374,7 @@ export function FemmCanvas() {
     // Vector field arrows in solution mode
     if (viewMode === "solution" && showVectors && vectorData && vectorData.maxMag > 0) {
       const { xs, ys, vxs, vys, maxMag } = vectorData;
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.strokeStyle = lightCanvas ? "rgba(15, 23, 42, 0.8)" : "rgba(255, 255, 255, 0.85)";
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       for (let i = 0; i < xs.length; i++) {
@@ -405,10 +424,16 @@ export function FemmCanvas() {
         ctx.strokeStyle = isSel
           ? "#f43f5e"
           : viewMode === "solution"
-            ? "rgba(241, 245, 249, 0.72)"
+            ? lightCanvas
+              ? "rgba(15, 23, 42, 0.75)"
+              : "rgba(241, 245, 249, 0.72)"
             : hasBdry
-              ? "#38bdf8"
-              : "#cbd5e1";
+              ? lightCanvas
+                ? "#0369a1"
+                : "#38bdf8"
+              : lightCanvas
+                ? "#334155"
+                : "#cbd5e1";
         ctx.lineWidth = isSel ? 2.6 : viewMode === "solution" ? 1.1 : 1.5;
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
@@ -428,10 +453,16 @@ export function FemmCanvas() {
         ctx.strokeStyle = isSel
           ? "#f43f5e"
           : viewMode === "solution"
-            ? "rgba(241, 245, 249, 0.72)"
+            ? lightCanvas
+              ? "rgba(15, 23, 42, 0.75)"
+              : "rgba(241, 245, 249, 0.72)"
             : hasBdry
-              ? "#38bdf8"
-              : "#cbd5e1";
+              ? lightCanvas
+                ? "#0369a1"
+                : "#38bdf8"
+              : lightCanvas
+                ? "#334155"
+                : "#cbd5e1";
         ctx.lineWidth = isSel ? 2.6 : viewMode === "solution" ? 1.1 : 1.5;
         ctx.beginPath();
         if (circle) {
@@ -457,7 +488,7 @@ export function FemmCanvas() {
           const n = doc.nodes[i];
           const p = w2s(n.x, n.y);
           const isSel = selNodes.has(i) || pendingStartNode === i;
-          ctx.fillStyle = isSel ? "#f43f5e" : "#38bdf8";
+          ctx.fillStyle = isSel ? "#f43f5e" : lightCanvas ? "#0369a1" : "#38bdf8";
           ctx.beginPath();
           ctx.arc(p.x, p.y, isSel ? 4.5 : 2.6, 0, Math.PI * 2);
           ctx.fill();
@@ -526,7 +557,7 @@ export function FemmCanvas() {
           .filter((l) => l.p.x >= -40 && l.p.x <= size.width + 40 && l.p.y >= -30 && l.p.y <= size.height + 30);
 
         for (const lbl of screenLabels) {
-          ctx.fillStyle = lbl.selected ? "#f43f5e" : lbl.hovered ? "#ffffff" : lbl.color;
+          ctx.fillStyle = lbl.selected ? "#f43f5e" : lbl.hovered ? (lightCanvas ? "#0f172a" : "#ffffff") : lbl.color;
           ctx.beginPath();
           ctx.arc(lbl.p.x, lbl.p.y, lbl.selected || lbl.hovered ? 5 : 3.4, 0, Math.PI * 2);
           ctx.fill();
@@ -660,7 +691,7 @@ export function FemmCanvas() {
       const snapped = snapWorldPoint(cursorWorld.x, cursorWorld.y);
       const sp = w2s(snapped.x, snapped.y);
       const isNodeSnap = snapped.snappedNode >= 0;
-      ctx.strokeStyle = isNodeSnap ? "#facc15" : "#38bdf8";
+      ctx.strokeStyle = isNodeSnap ? "#facc15" : lightCanvas ? "#0369a1" : "#38bdf8";
       ctx.lineWidth = isNodeSnap ? 2 : 1.25;
       ctx.beginPath();
       if (isNodeSnap) {
@@ -678,7 +709,7 @@ export function FemmCanvas() {
     if (pendingStartNode !== null && cursorWorld && doc.nodes[pendingStartNode]) {
       const start = doc.nodes[pendingStartNode];
       const snapped = snapWorldPoint(cursorWorld.x, cursorWorld.y);
-      ctx.strokeStyle = "#38bdf8";
+      ctx.strokeStyle = lightCanvas ? "#0369a1" : "#38bdf8";
       ctx.lineWidth = 1.6;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
@@ -748,21 +779,55 @@ export function FemmCanvas() {
     cursorWorld,
     selectedPostLabels,
     snapWorldPoint,
+    theme,
   ]);
 
-  // Wheel zoom around pointer
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const rect = overlayCanvasRef.current!.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
-    const before = screenToWorld(sx, sy);
-    const factor = e.deltaY < 0 ? 1.16 : 1 / 1.16;
-    const nextZoom = Math.max(1e-3, Math.min(1e5, camera.zoom * factor));
-    const nextCx = before.x - (sx - size.width / 2) / nextZoom;
-    const nextCy = before.y + (sy - size.height / 2) / nextZoom;
-    setCamera({ cx: nextCx, cy: nextCy, zoom: nextZoom });
-  };
+  // Native listener so preventDefault is honored. React's onWheel is passive,
+  // which lets the page scroll and lets Firefox/Edge keep emitting a wheel burst.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const budget = createWheelBudget();
+    let pending = 0;
+    let raf = 0;
+    let pointer = { x: 0, y: 0 };
+
+    const flush = () => {
+      raf = 0;
+      const pixels = pending;
+      pending = 0;
+      if (pixels === 0) return;
+      const factor = zoomFactorForPixels(pixels);
+      const rect = el.getBoundingClientRect();
+      const sx = pointer.x - rect.left;
+      const sy = pointer.y - rect.top;
+      const cam = cameraRef.current;
+      const { width, height } = sizeRef.current;
+      const beforeX = cam.cx + (sx - width / 2) / cam.zoom;
+      const beforeY = cam.cy - (sy - height / 2) / cam.zoom;
+      const nextZoom = Math.max(1e-3, Math.min(1e5, cam.zoom * factor));
+      setCamera({
+        cx: beforeX - (sx - width / 2) / nextZoom,
+        cy: beforeY + (sy - height / 2) / nextZoom,
+        zoom: nextZoom,
+      });
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const applied = budget.take(e.deltaY, e.deltaX, e.deltaMode, el.clientHeight, e.timeStamp);
+      if (applied === 0) return;
+      pending += applied;
+      pointer = { x: e.clientX, y: e.clientY };
+      if (!raf) raf = requestAnimationFrame(flush);
+    };
+
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     const rect = overlayCanvasRef.current!.getBoundingClientRect();
@@ -1051,7 +1116,7 @@ export function FemmCanvas() {
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full overflow-hidden bg-[#0a0f1a] select-none"
+      className="relative h-full w-full touch-none overflow-hidden overscroll-none bg-[#e7edf3] select-none dark:bg-[#0a0f1a]"
       onContextMenu={(e) => e.preventDefault()}
     >
       <canvas
@@ -1061,7 +1126,6 @@ export function FemmCanvas() {
       <canvas
         ref={overlayCanvasRef}
         className="absolute inset-0 h-full w-full cursor-crosshair"
-        onWheel={handleWheel}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -1105,8 +1169,8 @@ export function FemmCanvas() {
               disabled={tab.disabled}
               className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
                 viewMode === tab.id
-                  ? "bg-sky-500 text-slate-950 shadow-sm"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-300"
+                  ? "bg-sky-500 text-black shadow-sm"
+                  : "text-slate-300 hover:bg-slate-800 hover:text-slate-50 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-300"
               }`}
             >
               {tab.label}
@@ -1135,7 +1199,7 @@ export function FemmCanvas() {
         <Button
           size="icon"
           variant="ghost"
-          className="h-7 w-7 text-slate-300 hover:text-white"
+          className="h-7 w-7 text-slate-300 hover:text-slate-50"
           title="Zoom In"
           onClick={() => setCamera((c) => ({ ...c, zoom: c.zoom * 1.3 }))}
         >
@@ -1144,7 +1208,7 @@ export function FemmCanvas() {
         <Button
           size="icon"
           variant="ghost"
-          className="h-7 w-7 text-slate-300 hover:text-white"
+          className="h-7 w-7 text-slate-300 hover:text-slate-50"
           title="Zoom Out"
           onClick={() => setCamera((c) => ({ ...c, zoom: c.zoom / 1.3 }))}
         >
@@ -1153,7 +1217,7 @@ export function FemmCanvas() {
         <Button
           size="icon"
           variant="ghost"
-          className="h-7 w-7 text-slate-300 hover:text-white"
+          className="h-7 w-7 text-slate-300 hover:text-slate-50"
           title="Zoom to Fit"
           onClick={zoomToFit}
         >
