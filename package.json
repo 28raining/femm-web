@@ -2,6 +2,12 @@
   "name": "femm-web",
   "version": "0.1.0",
   "private": true,
+  "browserslist": [
+    "chrome >= 90",
+    "edge >= 90",
+    "firefox >= 78",
+    "safari >= 15"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
