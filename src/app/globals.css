@@ -96,13 +96,13 @@
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
+  --muted-foreground: oklch(0.84 0.012 256);
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: oklch(1 0 0 / 16%);
+  --input: oklch(1 0 0 / 22%);
+  --ring: oklch(0.68 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -114,8 +114,21 @@
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-border: oklch(1 0 0 / 16%);
+  --sidebar-ring: oklch(0.68 0 0);
+
+  /* Raise dark-mode text and accent steps so all readable text meets WCAG 2.2
+     Level AAA (>= 7:1) on slate-950, slate-900, and slate-800 surfaces while
+     preserving visual hierarchy between primary, secondary, and muted labels. */
+  --color-slate-100: oklch(98% 0.004 256);
+  --color-slate-200: oklch(95% 0.007 256);
+  --color-slate-300: oklch(90.5% 0.011 256);
+  --color-slate-400: oklch(84% 0.015 256);
+  --color-slate-500: oklch(78% 0.016 256);
+  --color-slate-600: oklch(64% 0.02 256);
+  --color-sky-400: oklch(82% 0.12 230);
+  --color-rose-400: oklch(82% 0.13 15);
+  --color-violet-400: oklch(83% 0.12 293);
 }
 
 @layer base {
@@ -132,8 +145,7 @@
 
 /* The studio is painted with slate utilities. In light mode those steps
    swap roles (950 is the page, 100 is primary text) and pale accent text
-   steps darken so labels stay readable on white panels. Dark mode keeps
-   the Tailwind defaults. */
+   steps darken so labels stay readable on white panels. */
 html:not(.dark) {
   color-scheme: light;
   --color-slate-50: oklch(12.9% 0.042 264.695);
