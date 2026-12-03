@@ -92,8 +92,8 @@ function SweepChart({
           const val = minY + spanY * f;
           return (
             <g key={f}>
-              <line x1={padL} y1={y} x2={padL + pw} y2={y} stroke="#1e293b" strokeWidth="1" />
-              <text x={4} y={y + 3} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+              <line x1={padL} y1={y} x2={padL + pw} y2={y} stroke="var(--color-slate-800)" strokeWidth="1" />
+              <text x={4} y={y + 3} fill="var(--color-slate-400)" fontSize="9" fontFamily="monospace">
                 {fmt(val, 3)}
               </text>
             </g>
@@ -105,23 +105,23 @@ function SweepChart({
             y1={zeroY}
             x2={padL + pw}
             y2={zeroY}
-            stroke="#475569"
+            stroke="var(--color-slate-600)"
             strokeDasharray="4,3"
             strokeWidth="1"
           />
         )}
-        <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="#334155" />
-        <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="#334155" />
-        <text x={padL} y={h - 6} fill="#94a3b8" fontSize="10" fontFamily="monospace">
+        <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="var(--color-slate-700)" />
+        <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="var(--color-slate-700)" />
+        <text x={padL} y={h - 6} fill="var(--color-slate-400)" fontSize="10" fontFamily="monospace">
           {fmt(minX, 4)}
         </text>
-        <text x={padL + pw / 2 - 14} y={h - 6} fill="#94a3b8" fontSize="10" fontFamily="monospace">
+        <text x={padL + pw / 2 - 14} y={h - 6} fill="var(--color-slate-400)" fontSize="10" fontFamily="monospace">
           {fmt((minX + maxX) * 0.5, 4)}
         </text>
-        <text x={w - 50} y={h - 6} fill="#94a3b8" fontSize="10" fontFamily="monospace">
+        <text x={w - 50} y={h - 6} fill="var(--color-slate-400)" fontSize="10" fontFamily="monospace">
           {fmt(maxX, 4)}
         </text>
-        <polyline fill="none" stroke="#38bdf8" strokeWidth="2.2" points={poly} />
+        <polyline fill="none" stroke="var(--color-sky-400)" strokeWidth="2.2" points={poly} />
         {data.map((d, i) => (
           <circle key={i} cx={toX(d.x)} cy={toY(d.y)} r="3" fill="#facc15" />
         ))}

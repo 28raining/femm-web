@@ -86,21 +86,21 @@ function MiniLineChart({
         <span>vs {xLabel}</span>
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-28">
-        <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="#334155" strokeWidth="1" />
-        <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="#334155" strokeWidth="1" />
-        <text x={2} y={padT + 8} fill="#94a3b8" fontSize="8" fontFamily="monospace">
+        <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="var(--color-slate-700)" strokeWidth="1" />
+        <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="var(--color-slate-700)" strokeWidth="1" />
+        <text x={2} y={padT + 8} fill="var(--color-slate-400)" fontSize="8" fontFamily="monospace">
           {fmt(maxY, 3)}
         </text>
-        <text x={2} y={padT + ph} fill="#94a3b8" fontSize="8" fontFamily="monospace">
+        <text x={2} y={padT + ph} fill="var(--color-slate-400)" fontSize="8" fontFamily="monospace">
           {fmt(minY, 3)}
         </text>
-        <text x={padL} y={h - 4} fill="#94a3b8" fontSize="8" fontFamily="monospace">
+        <text x={padL} y={h - 4} fill="var(--color-slate-400)" fontSize="8" fontFamily="monospace">
           {fmt(minX, 3)}
         </text>
-        <text x={w - 36} y={h - 4} fill="#94a3b8" fontSize="8" fontFamily="monospace">
+        <text x={w - 36} y={h - 4} fill="var(--color-slate-400)" fontSize="8" fontFamily="monospace">
           {fmt(maxX, 3)}
         </text>
-        <polyline fill="none" stroke="#38bdf8" strokeWidth="1.6" points={pts.join(" ")} />
+        <polyline fill="none" stroke="var(--color-sky-400)" strokeWidth="1.6" points={pts.join(" ")} />
       </svg>
     </div>
   );

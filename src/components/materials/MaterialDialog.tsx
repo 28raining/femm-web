@@ -61,18 +61,18 @@ function BHCurvePreview({ points }: { points: BHPoint[] }) {
         <span className="font-mono">{points.length} pts</span>
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} className="h-32 w-full">
-        <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="#334155" strokeWidth="1" />
-        <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="#334155" strokeWidth="1" />
-        <text x={4} y={padT + 8} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+        <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="var(--color-slate-700)" strokeWidth="1" />
+        <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="var(--color-slate-700)" strokeWidth="1" />
+        <text x={4} y={padT + 8} fill="var(--color-slate-400)" fontSize="9" fontFamily="monospace">
           {maxB.toFixed(2)}T
         </text>
-        <text x={4} y={padT + ph} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+        <text x={4} y={padT + ph} fill="var(--color-slate-400)" fontSize="9" fontFamily="monospace">
           0
         </text>
-        <text x={w - 64} y={h - 5} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+        <text x={w - 64} y={h - 5} fill="var(--color-slate-400)" fontSize="9" fontFamily="monospace">
           {maxH.toExponential(1)} A/m
         </text>
-        <polyline fill="none" stroke="#38bdf8" strokeWidth="2" points={poly} />
+        <polyline fill="none" stroke="var(--color-sky-400)" strokeWidth="2" points={poly} />
         {points.map((pt, i) => {
           const x = padL + (pt.h / maxH) * pw;
           const y = padT + ph - (pt.b / maxB) * ph;
