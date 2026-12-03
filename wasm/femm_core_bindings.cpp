@@ -1683,20 +1683,24 @@ public:
             return out;
         }
 
+        int samples = std::max(2, numSamples);
         std::vector<double> dists;
         std::vector<double> values;
+        bool handled = false;
 
         if (physics == 0 && mag) {
+            handled = true;
             mag->contour = pts;
             std::vector<ResultsDoc::XYPlotPoint> xy;
-            mag->GetLineValues(xy, plotType, numSamples);
+            mag->GetLineValues(xy, plotType, samples);
             dists.reserve(xy.size());
             values.reserve(xy.size());
             for (const auto& p : xy) {
                 dists.push_back(p.x);
                 values.push_back(p.vals.empty() ? 0.0 : p.vals[0]);
             }
-            CComplex z0[2], z1[2], z3[2], z4[2];
+            // Upstream ResultsDoc::LineIntegral writes up to 4 entries (z[0..3]).
+            CComplex z0[4] = {}, z1[4] = {}, z3[4] = {}, z4[4] = {};
             mag->LineIntegral(0, z0); // B.n
             mag->LineIntegral(1, z1); // H.t
             mag->LineIntegral(3, z3); // Force from stress tensor
@@ -1710,14 +1714,18 @@ public:
             ints.set("stressTorque", z4[0].re);
             out.set("integrals", ints);
         } else if (physics == 1 && elec) {
+            handled = true;
             elec->contour = pts;
             std::vector<ElecResultsDoc::XYPlotPoint> xy;
-            elec->GetLineValues(xy, plotType, numSamples);
+            elec->GetLineValues(xy, plotType, samples);
+            dists.reserve(xy.size());
+            values.reserve(xy.size());
             for (const auto& p : xy) {
                 dists.push_back(p.x);
                 values.push_back(p.vals.empty() ? 0.0 : p.vals[0]);
             }
-            double z0[2] = {}, z1[2] = {}, z3[2] = {}, z4[2] = {};
+            // Upstream ElecResultsDoc::LineIntegral writes up to 4 entries (z[0..3]).
+            double z0[4] = {}, z1[4] = {}, z3[4] = {}, z4[4] = {};
             elec->LineIntegral(0, z0); // E.t
             elec->LineIntegral(1, z1); // D.n
             elec->LineIntegral(3, z3); // Force
@@ -1730,36 +1738,50 @@ public:
             ints.set("stressTorque", z4[0]);
             out.set("integrals", ints);
         } else if (physics == 2 && heat) {
+            handled = true;
             heat->contour = pts;
             std::vector<HeatResultsDoc::XYPlotPoint> xy;
-            heat->GetLineValues(xy, plotType, numSamples);
+            heat->GetLineValues(xy, plotType, samples);
+            dists.reserve(xy.size());
+            values.reserve(xy.size());
             for (const auto& p : xy) {
                 dists.push_back(p.x);
                 values.push_back(p.vals.empty() ? 0.0 : p.vals[0]);
             }
-            double z0[2] = {}, z1[2] = {};
+            // Upstream HeatResultsDoc::LineIntegral: 0=G.t, 1=F.n, 3=Avg Temp.
+            double z0[4] = {}, z1[4] = {}, z3[4] = {};
             heat->LineIntegral(0, z0); // G.t
             heat->LineIntegral(1, z1); // F.n
+            heat->LineIntegral(3, z3); // Average temperature
             val ints = val::object();
             ints.set("gtIntegral", z0[0]);
             ints.set("fnIntegral", z1[0]);
-            ints.set("avgTemp", z0[1]);
+            ints.set("avgTemp", z3[0]);
             out.set("integrals", ints);
         } else if (physics == 3 && curr) {
+            handled = true;
             curr->contour = pts;
             std::vector<CurrResultsDoc::XYPlotPoint> xy;
-            curr->GetLineValues(xy, plotType, numSamples);
+            curr->GetLineValues(xy, plotType, samples);
+            dists.reserve(xy.size());
+            values.reserve(xy.size());
             for (const auto& p : xy) {
                 dists.push_back(p.x);
                 values.push_back(p.vals.empty() ? 0.0 : p.vals[0]);
             }
-            CComplex z0[2], z1[2];
+            // Upstream CurrResultsDoc::LineIntegral writes up to 4 entries (z[0..3]).
+            CComplex z0[4] = {}, z1[4] = {};
             curr->LineIntegral(0, z0);
             curr->LineIntegral(1, z1);
             val ints = val::object();
             ints.set("etIntegral", z0[0].re);
             ints.set("jnIntegral", z1[0].re);
             out.set("integrals", ints);
+        }
+
+        if (!handled) {
+            out.set("ok", false);
+            return out;
         }
 
         out.set("ok", true);
