@@ -4,6 +4,9 @@ import React, { useMemo, useState } from "react";
 import {
   Activity,
   BookOpen,
+  Check,
+  Copy,
+  Crosshair,
   Download,
   Gauge,
   Layers,
@@ -29,7 +32,10 @@ import {
   type AnyCircuit,
   type MagBoundary,
   type MagCircuit,
+  type PhysicsType,
+  type PointValues,
 } from "@/lib/femm/types";
+import { parseCommittedNumber } from "@/lib/number-input";
 import { downloadTextFile } from "@/lib/storage";
 import { useWorkspaceStore, type ColormapId } from "@/lib/store/workspace-store";
 import { femmEngine } from "@/lib/worker-pool";
@@ -40,6 +46,243 @@ function fmt(v: unknown, digits = 4): string {
   if (a === 0) return "0";
   if (a >= 1e4 || a < 1e-3) return v.toExponential(digits - 1);
   return v.toPrecision(digits);
+}
+
+function fmtComplex(v: unknown, scale = 1, digits = 4): string {
+  if (typeof v === "number") return fmt(v * scale, digits);
+  if (v && typeof v === "object" && "re" in v && "im" in v) {
+    const re = Number((v as { re: unknown }).re) * scale;
+    const im = Number((v as { im: unknown }).im) * scale;
+    if (!Number.isFinite(re) || !Number.isFinite(im)) return "—";
+    if (Math.abs(im) <= 1e-12 * Math.max(1, Math.abs(re))) return fmt(re, digits);
+    const sign = im >= 0 ? " + j" : " - j";
+    return `${fmt(re, digits)}${sign}${fmt(Math.abs(im), digits)}`;
+  }
+  return "—";
+}
+
+function buildProbeRows(
+  physics: PhysicsType,
+  problemType: number,
+  pv: PointValues
+): Array<{ label: string; value: string; unit: string }> {
+  const c1 = problemType === 1 ? "r" : "x";
+  const c2 = problemType === 1 ? "z" : "y";
+
+  if (physics === 0) {
+    const rows: Array<{ label: string; value: string; unit: string }> = [
+      { label: "|B|", value: fmt(pv.Bmag), unit: "T" },
+      { label: `B${c1}`, value: fmtComplex(pv.Bx), unit: "T" },
+      { label: `B${c2}`, value: fmtComplex(pv.By), unit: "T" },
+      { label: "|H|", value: fmt(pv.Hmag), unit: "A/m" },
+      { label: `H${c1}`, value: fmtComplex(pv.Hx), unit: "A/m" },
+      { label: `H${c2}`, value: fmtComplex(pv.Hy), unit: "A/m" },
+      { label: problemType === 1 ? "2πr·A" : "Az", value: fmtComplex(pv.A), unit: problemType === 1 ? "Wb" : "Wb/m" },
+      { label: `μ${c1}`, value: fmtComplex(pv.muX), unit: "" },
+      { label: `μ${c2}`, value: fmtComplex(pv.muY), unit: "" },
+      { label: "Je", value: fmtComplex(pv.Je, 1e-6), unit: "MA/m²" },
+      { label: "Js", value: fmtComplex(pv.Js, 1e-6), unit: "MA/m²" },
+      { label: "Energy", value: fmt(pv.energy), unit: "J/m³" },
+    ];
+    if (typeof pv.Ph === "number" && Math.abs(pv.Ph) > 0) {
+      rows.push({ label: "Ph (hyst)", value: fmt(pv.Ph), unit: "W/m³" });
+    }
+    if (typeof pv.Pe === "number" && Math.abs(pv.Pe) > 0) {
+      rows.push({ label: "Pe (eddy)", value: fmt(pv.Pe), unit: "W/m³" });
+    }
+    return rows;
+  }
+
+  if (physics === 1) {
+    return [
+      { label: "V", value: fmt(pv.V), unit: "V" },
+      { label: "|E|", value: fmt(pv.Emag), unit: "V/m" },
+      { label: `E${c1}`, value: fmt(pv.Ex), unit: "V/m" },
+      { label: `E${c2}`, value: fmt(pv.Ey), unit: "V/m" },
+      { label: "|D|", value: fmt(pv.Dmag), unit: "C/m²" },
+      { label: `D${c1}`, value: fmt(pv.Dx), unit: "C/m²" },
+      { label: `D${c2}`, value: fmt(pv.Dy), unit: "C/m²" },
+      { label: `ε${c1}`, value: fmt(pv.ex), unit: "" },
+      { label: `ε${c2}`, value: fmt(pv.ey), unit: "" },
+      { label: "Energy", value: fmt(pv.energy), unit: "J/m³" },
+    ];
+  }
+
+  if (physics === 2) {
+    return [
+      { label: "T", value: fmt(pv.T), unit: "K" },
+      { label: "|F|", value: fmt(pv.Fmag), unit: "W/m²" },
+      { label: `F${c1}`, value: fmt(pv.Fx), unit: "W/m²" },
+      { label: `F${c2}`, value: fmt(pv.Fy), unit: "W/m²" },
+      { label: "|G|", value: fmt(pv.Gmag), unit: "K/m" },
+      { label: `G${c1}`, value: fmt(pv.Gx), unit: "K/m" },
+      { label: `G${c2}`, value: fmt(pv.Gy), unit: "K/m" },
+      { label: `K${c1}`, value: fmt(pv.Kx), unit: "W/(m·K)" },
+      { label: `K${c2}`, value: fmt(pv.Ky), unit: "W/(m·K)" },
+    ];
+  }
+
+  return [
+    { label: "|V|", value: fmt(pv.Vmag), unit: "V" },
+    { label: "V", value: fmtComplex(pv.V), unit: "V" },
+    { label: "|J|", value: fmt(pv.Jmag), unit: "A/m²" },
+    { label: `J${c1}`, value: fmtComplex(pv.Jx), unit: "A/m²" },
+    { label: `J${c2}`, value: fmtComplex(pv.Jy), unit: "A/m²" },
+    { label: "|E|", value: fmt(pv.Emag), unit: "V/m" },
+    { label: `E${c1}`, value: fmtComplex(pv.Ex), unit: "V/m" },
+    { label: `E${c2}`, value: fmtComplex(pv.Ey), unit: "V/m" },
+    { label: `σ${c1}`, value: fmt(pv.ox), unit: "S/m" },
+    { label: `σ${c2}`, value: fmt(pv.oy), unit: "S/m" },
+  ];
+}
+
+function cleanCoord(v: number): number {
+  if (!Number.isFinite(v) || Math.abs(v) < 1e-12) return 0;
+  return Number(v.toPrecision(6));
+}
+
+function PointProbeCard({
+  physics,
+  problemType,
+  unitName,
+  pinnedProbe,
+  onPin,
+  onClear,
+}: {
+  physics: PhysicsType;
+  problemType: number;
+  unitName: string;
+  pinnedProbe: { x: number; y: number; values: PointValues } | null;
+  onPin: (x: number, y: number) => Promise<void>;
+  onClear: () => void;
+}) {
+  const [xVal, setXVal] = useState<number>(() => cleanCoord(pinnedProbe?.x ?? 0));
+  const [yVal, setYVal] = useState<number>(() => cleanCoord(pinnedProbe?.y ?? 0));
+  const [copied, setCopied] = useState(false);
+
+  const axisX = problemType === 1 ? "r" : "x";
+  const axisY = problemType === 1 ? "z" : "y";
+  const rows = useMemo(
+    () =>
+      pinnedProbe && pinnedProbe.values.inside
+        ? buildProbeRows(physics, problemType, pinnedProbe.values)
+        : [],
+    [physics, problemType, pinnedProbe]
+  );
+
+  const handleCopy = () => {
+    if (!pinnedProbe || !pinnedProbe.values.inside) return;
+    const header = `Point (${axisX}=${fmt(pinnedProbe.x, 5)}, ${axisY}=${fmt(pinnedProbe.y, 5)}) ${unitName}`;
+    const lines = [header, ...rows.map((r) => `${r.label} = ${r.value}${r.unit ? ` ${r.unit}` : ""}`)];
+    void navigator.clipboard?.writeText(lines.join("\n"));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  const handleCoordKeyDown =
+    (axis: "x" | "y") => (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const committed = parseCommittedNumber(e.currentTarget.value);
+      const nextX = axis === "x" && committed !== null ? committed : xVal;
+      const nextY = axis === "y" && committed !== null ? committed : yVal;
+      void onPin(nextX, nextY);
+    };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h3 className="flex items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
+          <Crosshair className="h-3.5 w-3.5 text-sky-400" /> Point Probe
+        </h3>
+        {pinnedProbe && (
+          <div className="flex items-center gap-1">
+            {pinnedProbe.values.inside && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-5 px-1.5 text-[0.625rem] text-slate-400 hover:text-slate-100"
+                onClick={handleCopy}
+                title="Copy point values to clipboard"
+              >
+                {copied ? <Check className="mr-1 h-3 w-3 text-emerald-400" /> : <Copy className="mr-1 h-3 w-3" />}
+                {copied ? "Copied" : "Copy"}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-5 px-1.5 text-[0.625rem] text-slate-400 hover:text-slate-100"
+              onClick={onClear}
+            >
+              Clear
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <form
+        className="grid grid-cols-[1fr_1fr_auto] items-end gap-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void onPin(xVal, yVal);
+        }}
+      >
+        <div>
+          <Label className="text-[0.625rem] text-slate-400">
+            {axisX} ({unitName})
+          </Label>
+          <NumberInput
+            value={xVal}
+            onValueChange={setXVal}
+            onKeyDown={handleCoordKeyDown("x")}
+            className="mt-0.5 h-7 bg-slate-900 font-mono text-xs"
+          />
+        </div>
+        <div>
+          <Label className="text-[0.625rem] text-slate-400">
+            {axisY} ({unitName})
+          </Label>
+          <NumberInput
+            value={yVal}
+            onValueChange={setYVal}
+            onKeyDown={handleCoordKeyDown("y")}
+            className="mt-0.5 h-7 bg-slate-900 font-mono text-xs"
+          />
+        </div>
+        <Button
+          type="submit"
+          size="sm"
+          variant="outline"
+          className="h-7 border-slate-700 bg-slate-900 px-2 text-xs text-slate-200 hover:bg-slate-800"
+        >
+          Probe
+        </Button>
+      </form>
+
+      {!pinnedProbe ? (
+        <p className="text-[0.6875rem] text-slate-400">
+          Select Field Point Probe (P) and click on the canvas — or enter coordinates above — to inspect full point values.
+        </p>
+      ) : !pinnedProbe.values.inside ? (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-2 text-[0.6875rem] text-amber-300">
+          Point ({fmt(pinnedProbe.x)}, {fmt(pinnedProbe.y)}) {unitName} is outside the meshed region.
+        </div>
+      ) : (
+        <div className="rounded-lg border border-sky-500/30 bg-slate-900/90 p-2.5 space-y-1 font-mono text-[0.6875rem]">
+          {rows.map((r) => (
+            <div key={r.label} className="flex justify-between gap-2">
+              <span className="text-slate-400">{r.label}</span>
+              <span className="text-sky-200">
+                {r.value}
+                {r.unit ? <span className="ml-1 text-slate-400">{r.unit}</span> : null}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function MiniLineChart({
@@ -129,6 +372,7 @@ export function InspectorPanel({
     autoScale,
     scaleMin,
     scaleMax,
+    pinnedProbe,
     selectedPostLabels,
     blockIntegrals,
     contourPoints,
@@ -138,6 +382,8 @@ export function InspectorPanel({
     updateDoc,
     setPlotOptions,
     switchField,
+    pinProbePoint,
+    clearPinnedProbe,
     setSelectedPostLabels,
     evaluateContour,
     setContourPoints,
@@ -1002,6 +1248,19 @@ export function InspectorPanel({
                     </div>
                   )}
                 </div>
+
+                <Separator className="bg-slate-800" />
+
+                {/* Field Point Probe */}
+                <PointProbeCard
+                  key={pinnedProbe ? `${pinnedProbe.x},${pinnedProbe.y}` : "unpinned"}
+                  physics={doc.physics}
+                  problemType={doc.problemType}
+                  unitName={LENGTH_UNITS[doc.lengthUnits] ?? "mm"}
+                  pinnedProbe={pinnedProbe}
+                  onPin={pinProbePoint}
+                  onClear={clearPinnedProbe}
+                />
 
                 <Separator className="bg-slate-800" />
 

@@ -54,6 +54,8 @@ const TOOLS: Array<{ id: CadTool; label: string; shortcut: string; icon: React.C
 
 export function LeftToolRail() {
   const {
+    viewMode,
+    solution,
     tool,
     selection,
     past,
@@ -61,6 +63,7 @@ export function LeftToolRail() {
     contourPoints,
     setTool,
     setContourPoints,
+    clearPinnedProbe,
     clearSelection,
     updateDoc,
     undo,
@@ -68,6 +71,8 @@ export function LeftToolRail() {
     runEnforcePSLG,
     runMakeABC,
   } = useWorkspaceStore();
+
+  const isSolutionView = viewMode === "solution" && Boolean(solution);
 
   const [abcOpen, setAbcOpen] = useState(false);
   const [abcLayers, setAbcLayers] = useState(7);
@@ -121,6 +126,7 @@ export function LeftToolRail() {
       if (e.key === "Escape") {
         clearSelection();
         setContourPoints([]);
+        clearPinnedProbe();
         setTool("select");
         return;
       }
@@ -149,26 +155,36 @@ export function LeftToolRail() {
       const key = e.key.toUpperCase();
       const match = TOOLS.find((t) => t.shortcut === key);
       if (match && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const st = useWorkspaceStore.getState();
+        const solutionOnly = match.id === "contour" || match.id === "probe";
+        if (solutionOnly && (st.viewMode !== "solution" || !st.solution)) return;
         setTool(match.id);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [clearSelection, redo, setContourPoints, setTool, undo]);
+  }, [clearPinnedProbe, clearSelection, redo, setContourPoints, setTool, undo]);
 
   return (
     <aside className="flex w-12 shrink-0 flex-col items-center border-r border-slate-800 bg-slate-950 py-2 gap-1">
       {TOOLS.map((item) => {
         const Icon = item.icon;
         const active = tool === item.id;
+        const solutionOnly = item.id === "contour" || item.id === "probe";
+        const disabled = solutionOnly && !isSolutionView;
         return (
           <Button
             key={item.id}
             size="icon"
             variant="ghost"
-            title={`${item.label} (${item.shortcut})`}
+            disabled={disabled}
+            title={
+              disabled
+                ? `${item.label} (${item.shortcut}) — Available in Solution view after solving`
+                : `${item.label} (${item.shortcut})`
+            }
             onClick={() => setTool(item.id)}
-            className={`h-9 w-9 rounded-lg transition-colors ${
+            className={`h-9 w-9 rounded-lg transition-colors disabled:opacity-30 ${
               active
                 ? "bg-sky-500 text-black hover:bg-sky-400 hover:text-black"
                 : "text-slate-400 hover:bg-slate-800 hover:text-slate-50"
