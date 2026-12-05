@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     "100% browser-executed Finite Element Method Magnetics, Electrostatics, Heat Flow, and Current Flow studio powered by unmodified upstream FEMM 5.0 WebAssembly.",
 };
 
-const themeBootScript = `(function(){try{var t=localStorage.getItem("femm-theme");if(t==="light")document.documentElement.classList.remove("dark");else document.documentElement.classList.add("dark");}catch(e){}})();`;
+const themeBootScript = `(function(){try{var t=localStorage.getItem("femm-theme");if(t==="light")document.documentElement.classList.remove("dark");else document.documentElement.classList.add("dark");var s=localStorage.getItem("femm-text-scale");if(s==="medium"||s==="max")document.documentElement.setAttribute("data-text-scale",s);}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -14,11 +14,10 @@ import {
   Magnet,
   Play,
   Save,
+  Settings,
   SlidersHorizontal,
   Sparkles,
-  Moon,
   Square,
-  Sun,
   Terminal,
   Upload,
   X,
@@ -29,6 +28,7 @@ import { InspectorPanel } from "@/components/inspector/InspectorPanel";
 import { MaterialDialog } from "@/components/materials/MaterialDialog";
 import { McpDialog } from "@/components/mcp/McpDialog";
 import { ScriptConsole } from "@/components/scripting/ScriptConsole";
+import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { SweepStudio } from "@/components/sweeps/SweepStudio";
 import { TemplateDialog } from "@/components/templates/TemplateDialog";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +50,6 @@ import {
 import { FemmCanvas } from "@/components/viewport/FemmCanvas";
 import { withBasePath } from "@/lib/base-path";
 import { installBrowserMcp } from "@/lib/mcp/browser-mcp";
-import { toggleTheme, useTheme } from "@/lib/theme";
 import {
   createEmptyDocument,
   PHYSICS_META,
@@ -90,13 +89,13 @@ export function FemmWorkbench() {
     importDxfText,
     clearError,
   } = useWorkspaceStore();
-  const theme = useTheme();
 
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [materialsOpen, setMaterialsOpen] = useState(false);
   const [sweepsOpen, setSweepsOpen] = useState(false);
   const [scriptOpen, setScriptOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [licensesOpen, setLicensesOpen] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
@@ -221,25 +220,25 @@ export function FemmWorkbench() {
 
       {/* Top Application Bar */}
       <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-500 text-black font-bold">
+        <div className="flex items-center gap-2.5 min-w-0 overflow-hidden">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sky-500 text-black font-bold">
               <Magnet className="h-4 w-4" />
             </div>
-            <div className="hidden sm:block leading-tight">
+            <div className="hidden sm:block leading-tight whitespace-nowrap">
               <div className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-slate-50">
                 FEMM Web
-                <Badge className="bg-sky-500/15 text-sky-300 border-sky-500/30 font-mono text-[10px] px-1.5 py-0">
+                <Badge className="bg-sky-500/15 text-sky-300 border-sky-500/30 font-mono text-[0.625rem] px-1.5 py-0">
                   v{femmVersion}
                 </Badge>
               </div>
-              <div className="text-[10px] text-slate-400">
+              <div className="hidden 2xl:block text-[0.625rem] text-slate-400">
                 Serverless WebAssembly Multi-Physics Studio
               </div>
             </div>
           </div>
 
-          <div className="h-5 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-5 w-px shrink-0 bg-slate-800 hidden sm:block" />
 
           {/* File Dropdown */}
           <DropdownMenu>
@@ -248,7 +247,7 @@ export function FemmWorkbench() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-8 px-2.5 text-xs text-slate-300 hover:text-slate-50"
+                  className="h-8 shrink-0 px-2.5 text-xs text-slate-300 hover:text-slate-50"
                 >
                   <FolderOpen className="mr-1.5 h-3.5 w-3.5" /> File
                 </Button>
@@ -300,8 +299,8 @@ export function FemmWorkbench() {
           </DropdownMenu>
 
           {/* Active Project Name + Physics Pill */}
-          <div className="hidden lg:flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-xs min-w-0">
-            <span className="font-mono text-[10px] font-semibold text-sky-400">
+          <div className="hidden 2xl:flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-xs min-w-0">
+            <span className="font-mono text-[0.625rem] font-semibold text-sky-400">
               {meta.shortName}
             </span>
             <span className="truncate max-w-[200px] text-slate-200">
@@ -312,7 +311,7 @@ export function FemmWorkbench() {
         </div>
 
         {/* Center/Right Feature Actions */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <Button
             size="sm"
             variant="ghost"
@@ -380,11 +379,11 @@ export function FemmWorkbench() {
             size="sm"
             variant="ghost"
             className="h-8 w-8 px-0 text-slate-300 hover:bg-slate-800 hover:text-slate-50"
-            onClick={toggleTheme}
-            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            onClick={() => setSettingsOpen(true)}
+            title="Workspace Settings (Theme, Text Size, Snapping)"
+            aria-label="Workspace Settings"
           >
-            {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            <Settings className="h-3.5 w-3.5" />
           </Button>
 
           <div className="mx-1 h-5 w-px bg-slate-800" />
@@ -456,7 +455,7 @@ export function FemmWorkbench() {
       </div>
 
       {/* Bottom Status Bar */}
-      <footer className="flex h-7 shrink-0 items-center justify-between border-t border-slate-800 bg-slate-950 px-3 text-[11px] text-slate-400">
+      <footer className="flex h-7 shrink-0 items-center justify-between border-t border-slate-800 bg-slate-950 px-3 text-[0.6875rem] text-slate-400">
         <div className="flex items-center gap-3 truncate">
           <span className="flex items-center gap-1.5 text-slate-300">
             <Cpu className="h-3 w-3 text-emerald-400" />
@@ -465,7 +464,7 @@ export function FemmWorkbench() {
           <span className="text-slate-700">|</span>
           <span className="truncate">{statusMessage}</span>
         </div>
-        <div className="flex items-center gap-3 shrink-0 font-mono text-[10px]">
+        <div className="flex items-center gap-3 shrink-0 font-mono text-[0.625rem]">
           {lastSolveMs !== null && (
             <span className="text-emerald-400">Last solve: {lastSolveMs.toFixed(0)} ms</span>
           )}
@@ -500,6 +499,7 @@ export function FemmWorkbench() {
       <SweepStudio open={sweepsOpen} onOpenChange={setSweepsOpen} />
       <ScriptConsole open={scriptOpen} onOpenChange={setScriptOpen} />
       <McpDialog open={mcpOpen} onOpenChange={setMcpOpen} />
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
 
       {/* Saved Browser Projects Dialog */}
       <Dialog open={projectsOpen} onOpenChange={setProjectsOpen}>
@@ -523,7 +523,7 @@ export function FemmWorkbench() {
                 >
                   <div>
                     <div className="text-xs font-medium text-slate-50">{p.name}</div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-[0.625rem] text-slate-400">
                       {PHYSICS_META[p.physics].name} •{" "}
                       {new Date(p.updatedAt).toLocaleString()}
                     </div>

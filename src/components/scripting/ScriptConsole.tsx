@@ -168,7 +168,7 @@ export function ScriptConsole({
           </div>
 
           <ScrollArea className="h-36 rounded-lg border border-slate-800 bg-black/70 p-2.5">
-            <div className="font-mono text-[11px] text-emerald-300 space-y-1">
+            <div className="font-mono text-[0.6875rem] text-emerald-300 space-y-1">
               {output.length === 0 ? (
                 <span className="text-slate-500">Output will appear here...</span>
               ) : (
