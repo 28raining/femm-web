@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NumberInput } from "@/components/ui/number-input";
 import {
   Popover,
   PopoverContent,
@@ -354,12 +355,12 @@ export function LeftToolRail() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-slate-400">Number of Layers (1–12)</Label>
-                <Input
-                  type="number"
+                <NumberInput
+                  integer
                   min={1}
                   max={12}
                   value={abcLayers}
-                  onChange={(e) => setAbcLayers(parseInt(e.target.value, 10) || 7)}
+                  onValueChange={setAbcLayers}
                   className="mt-1 h-8 bg-slate-950"
                 />
               </div>
@@ -379,28 +380,26 @@ export function LeftToolRail() {
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <Label className="text-slate-400">Radius</Label>
-                  <Input
-                    type="number"
+                  <NumberInput
+                    min={0}
                     value={abcRadius}
-                    onChange={(e) => setAbcRadius(parseFloat(e.target.value) || 0)}
+                    onValueChange={setAbcRadius}
                     className="mt-1 h-8 bg-slate-950"
                   />
                 </div>
                 <div>
                   <Label className="text-slate-400">Center X</Label>
-                  <Input
-                    type="number"
+                  <NumberInput
                     value={abcCx}
-                    onChange={(e) => setAbcCx(parseFloat(e.target.value) || 0)}
+                    onValueChange={setAbcCx}
                     className="mt-1 h-8 bg-slate-950"
                   />
                 </div>
                 <div>
                   <Label className="text-slate-400">Center Y</Label>
-                  <Input
-                    type="number"
+                  <NumberInput
                     value={abcCy}
-                    onChange={(e) => setAbcCy(parseFloat(e.target.value) || 0)}
+                    onValueChange={setAbcCy}
                     className="mt-1 h-8 bg-slate-950"
                   />
                 </div>

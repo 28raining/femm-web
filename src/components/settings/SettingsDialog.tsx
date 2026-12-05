@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NumberInput } from "@/components/ui/number-input";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
@@ -175,26 +175,20 @@ export function SettingsDialog({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-[0.6875rem] text-slate-400">Grid Spacing</Label>
-                <Input
-                  type="number"
-                  step="any"
+                <NumberInput
+                  min={1e-4}
                   value={gridStep}
-                  onChange={(e) =>
-                    setSnapOptions({ gridStep: Math.max(1e-4, parseFloat(e.target.value) || 1) })
-                  }
+                  onValueChange={(gridStep) => setSnapOptions({ gridStep })}
                   className="mt-1 h-8 bg-slate-950 font-mono text-xs"
                 />
               </div>
               <div>
                 <Label className="text-[0.6875rem] text-slate-400">Default Arc Angle (deg)</Label>
-                <Input
-                  type="number"
+                <NumberInput
                   min={1}
                   max={180}
                   value={defaultArcAngle}
-                  onChange={(e) =>
-                    setDefaultArcAngle(Math.max(1, Math.min(180, parseFloat(e.target.value) || 90)))
-                  }
+                  onValueChange={setDefaultArcAngle}
                   className="mt-1 h-8 bg-slate-950 font-mono text-xs"
                 />
               </div>
