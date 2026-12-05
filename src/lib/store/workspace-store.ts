@@ -93,6 +93,7 @@ export interface WorkspaceState {
 
   cursorWorld: { x: number; y: number } | null;
   probeResult: PointValues | null;
+  pinnedProbe: { x: number; y: number; values: PointValues } | null;
   selectedPostLabels: number[];
   blockIntegrals: Record<string, unknown> | null;
   linePlot: LinePlotResult | null;
@@ -124,6 +125,8 @@ export interface WorkspaceState {
   switchField: (fieldKey: string, phaseDeg?: number) => Promise<void>;
   loadRawFile: (physics: PhysicsType, filename: string, text: string, isSolution: boolean) => Promise<void>;
   probePoint: (x: number, y: number) => Promise<void>;
+  pinProbePoint: (x: number, y: number) => Promise<void>;
+  clearPinnedProbe: () => void;
   setCursorWorld: (pt: { x: number; y: number } | null) => void;
   togglePostLabel: (labelIndex: number) => Promise<void>;
   setSelectedPostLabels: (indices: number[]) => Promise<void>;
@@ -192,6 +195,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   cursorWorld: null,
   probeResult: null,
+  pinnedProbe: null,
   selectedPostLabels: [],
   blockIntegrals: null,
   linePlot: null,
@@ -210,14 +214,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   loadDocument: (doc, name, id) => {
     const meta = PHYSICS_META[doc.physics];
-    set({
+    set((s) => ({
       doc,
-      projectName: name ?? get().projectName,
+      projectName: name ?? s.projectName,
       projectId: id ?? `proj-${Date.now()}`,
       dirty: false,
       past: [],
       future: [],
       viewMode: "preprocess",
+      tool: s.tool === "contour" || s.tool === "probe" ? "select" : s.tool,
       selection: { nodes: [], segments: [], arcs: [], labels: [] },
       contourPoints: [],
       pendingStartNode: null,
@@ -229,13 +234,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       fieldKey: meta.defaultField,
       fieldData: null,
       vectorData: null,
+      probeResult: null,
+      pinnedProbe: null,
       selectedPostLabels: [],
       blockIntegrals: null,
       linePlot: null,
       linePlotType: meta.linePlotTypes[0].id,
       errorMessage: null,
       statusMessage: `Loaded ${name ?? meta.name} (${doc.nodes.length} nodes, ${doc.segments.length} segs, ${doc.arcs.length} arcs)`,
-    });
+    }));
     void get().refreshRegionMesh();
   },
 
@@ -281,8 +288,21 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
-  setViewMode: (viewMode) => set({ viewMode }),
-  setTool: (tool) => set({ tool, pendingStartNode: null }),
+  setViewMode: (viewMode) =>
+    set((s) => ({
+      viewMode,
+      tool:
+        viewMode !== "solution" && (s.tool === "contour" || s.tool === "probe")
+          ? "select"
+          : s.tool,
+    })),
+  setTool: (tool) => {
+    const { viewMode, solution } = get();
+    if ((tool === "contour" || tool === "probe") && (viewMode !== "solution" || !solution)) {
+      return;
+    }
+    set({ tool, pendingStartNode: null });
+  },
   setSelection: (selection) => set({ selection }),
   clearSelection: () =>
     set({
@@ -391,6 +411,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         selectedPostLabels: [],
         blockIntegrals: null,
         linePlot: null,
+        probeResult: null,
+        pinnedProbe: null,
         statusMessage: `Solved in ${res.elapsedMs.toFixed(0)} ms (${res.summary.numNodes.toLocaleString()} nodes, ${res.summary.numElements.toLocaleString()} elements)`,
       });
     } catch (err) {
@@ -451,6 +473,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           scaleMin: res.field.min,
           scaleMax: res.field.max,
           viewMode: "solution",
+          probeResult: null,
+          pinnedProbe: null,
           statusMessage: `Loaded solution ${filename}`,
         });
       } else {
@@ -474,6 +498,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       // ignore rapid hover probe cancellation
     }
   },
+
+  pinProbePoint: async (x, y) => {
+    if (!get().solution) return;
+    try {
+      const pv = await femmEngine.getPointValues(x, y);
+      set({ probeResult: pv, pinnedProbe: { x, y, values: pv } });
+    } catch (err) {
+      set({ errorMessage: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  clearPinnedProbe: () => set({ pinnedProbe: null }),
 
   setCursorWorld: (cursorWorld) => set({ cursorWorld }),
 

@@ -98,6 +98,7 @@ export function FemmCanvas() {
     scaleMax,
     cursorWorld,
     probeResult,
+    pinnedProbe,
     selectedPostLabels,
     setViewMode,
     setSelection,
@@ -107,6 +108,7 @@ export function FemmCanvas() {
     setCursorWorld,
     updateDoc,
     probePoint,
+    pinProbePoint,
     togglePostLabel,
     evaluateContour,
   } = useWorkspaceStore();
@@ -698,6 +700,36 @@ export function FemmCanvas() {
       });
     }
 
+    // Pinned Field Point Probe marker (Solution mode)
+    if (viewMode === "solution" && pinnedProbe) {
+      const pp = w2s(pinnedProbe.x, pinnedProbe.y);
+      ctx.strokeStyle = "rgba(9, 13, 22, 0.92)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(pp.x - 10, pp.y);
+      ctx.lineTo(pp.x + 10, pp.y);
+      ctx.moveTo(pp.x, pp.y - 10);
+      ctx.lineTo(pp.x, pp.y + 10);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pp.x - 10, pp.y);
+      ctx.lineTo(pp.x + 10, pp.y);
+      ctx.moveTo(pp.x, pp.y - 10);
+      ctx.lineTo(pp.x, pp.y + 10);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pp.x, pp.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
     // Live cursor snap reticle for CAD drawing tools (preprocess) and contour/probe (solution)
     const showSnapReticle =
       cursorWorld !== null &&
@@ -821,6 +853,7 @@ export function FemmCanvas() {
     scaleMin,
     scaleMax,
     cursorWorld,
+    pinnedProbe,
     selectedPostLabels,
     snapWorldPoint,
     theme,
@@ -901,7 +934,7 @@ export function FemmCanvas() {
         return;
       }
       if (tool === "probe") {
-        void probePoint(snapped.x, snapped.y);
+        void pinProbePoint(snapped.x, snapped.y);
         return;
       }
       // Click nearest block label to toggle for Block Integrals
