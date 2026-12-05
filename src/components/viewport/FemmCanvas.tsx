@@ -22,7 +22,7 @@ import {
 import { getRegionColor, getRegionLegend } from "@/lib/femm/region-colors";
 import { LENGTH_UNITS, PHYSICS_META } from "@/lib/femm/types";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
-import { useTheme } from "@/lib/theme";
+import { TEXT_SCALE_FACTORS, useTextScale, useTheme } from "@/lib/theme";
 import { getColormapCssGradient } from "@/lib/webgl/colormaps";
 import { FemmWebGLRenderer } from "@/lib/webgl/field-renderer";
 import { createWheelBudget, zoomFactorForPixels } from "@/lib/webgl/wheel-zoom";
@@ -52,6 +52,8 @@ export function FemmCanvas() {
   const cameraRef = useRef(camera);
   const sizeRef = useRef(size);
   const theme = useTheme();
+  const textScale = useTextScale();
+  const textScaleFactor = TEXT_SCALE_FACTORS[textScale];
   useEffect(() => {
     cameraRef.current = camera;
     sizeRef.current = size;
@@ -226,7 +228,7 @@ export function FemmCanvas() {
   const snapWorldPoint = useCallback(
     (rawX: number, rawY: number) => {
       if (nodeSnap) {
-        const tolWorld = 10 / cameraRef.current.zoom;
+        const tolWorld = 14 / cameraRef.current.zoom;
         let bestIdx = -1;
         let bestDist = tolWorld;
         for (let i = 0; i < doc.nodes.length; i++) {
@@ -482,16 +484,29 @@ export function FemmCanvas() {
         ctx.stroke();
       }
 
-      // Nodes (only in preprocess mode or if selected)
-      if (viewMode === "preprocess") {
+      // Nodes: always in preprocess mode, and in solution mode when snapping contours or probes
+      const showSolutionSnapNodes =
+        viewMode === "solution" && nodeSnap && (tool === "contour" || tool === "probe");
+      if (viewMode === "preprocess" || showSolutionSnapNodes) {
         for (let i = 0; i < doc.nodes.length; i++) {
           const n = doc.nodes[i];
           const p = w2s(n.x, n.y);
-          const isSel = selNodes.has(i) || pendingStartNode === i;
-          ctx.fillStyle = isSel ? "#f43f5e" : lightCanvas ? "#0369a1" : "#38bdf8";
+          const isSel = viewMode === "preprocess" && (selNodes.has(i) || pendingStartNode === i);
+          ctx.fillStyle = isSel
+            ? "#f43f5e"
+            : showSolutionSnapNodes
+              ? "#facc15"
+              : lightCanvas
+                ? "#0369a1"
+                : "#38bdf8";
           ctx.beginPath();
-          ctx.arc(p.x, p.y, isSel ? 4.5 : 2.6, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, isSel ? 4.5 : showSolutionSnapNodes ? 3.2 : 2.6, 0, Math.PI * 2);
           ctx.fill();
+          if (showSolutionSnapNodes) {
+            ctx.strokeStyle = "rgba(9, 13, 22, 0.9)";
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          }
         }
       }
 
@@ -567,7 +582,8 @@ export function FemmCanvas() {
         }
 
         // Second pass: collision-avoidant high-contrast pill labels
-        ctx.font = "500 11px ui-sans-serif, system-ui, -apple-system, sans-serif";
+        const labelFontPx = Math.round(11 * textScaleFactor);
+        ctx.font = `500 ${labelFontPx}px ui-sans-serif, system-ui, -apple-system, sans-serif`;
         ctx.textBaseline = "middle";
 
         // Prioritize: hovered -> selected -> first unique instance of each label text -> remaining
@@ -598,8 +614,8 @@ export function FemmCanvas() {
           y1: number;
         }
         const placed: Box[] = [];
-        const padX = 6;
-        const pillH = 18;
+        const padX = Math.round(6 * textScaleFactor);
+        const pillH = Math.round(18 * textScaleFactor);
         const margin = 4;
         const overlaps = (a: Box, b: Box) =>
           !(a.x1 + margin < b.x0 || a.x0 - margin > b.x1 || a.y1 + margin < b.y0 || a.y0 - margin > b.y1);
@@ -682,27 +698,54 @@ export function FemmCanvas() {
       });
     }
 
-    // Live cursor snap reticle for CAD drawing tools
-    if (
-      cursorWorld &&
-      viewMode === "preprocess" &&
-      (tool === "node" || tool === "segment" || tool === "arc" || tool === "label" || tool === "contour")
-    ) {
+    // Live cursor snap reticle for CAD drawing tools (preprocess) and contour/probe (solution)
+    const showSnapReticle =
+      cursorWorld !== null &&
+      ((viewMode === "preprocess" &&
+        (tool === "node" || tool === "segment" || tool === "arc" || tool === "label" || tool === "contour")) ||
+        (viewMode === "solution" && (tool === "contour" || tool === "probe")));
+
+    if (showSnapReticle && cursorWorld) {
       const snapped = snapWorldPoint(cursorWorld.x, cursorWorld.y);
       const sp = w2s(snapped.x, snapped.y);
       const isNodeSnap = snapped.snappedNode >= 0;
-      ctx.strokeStyle = isNodeSnap ? "#facc15" : lightCanvas ? "#0369a1" : "#38bdf8";
-      ctx.lineWidth = isNodeSnap ? 2 : 1.25;
-      ctx.beginPath();
+
+      // Live dashed preview of next contour segment while placing contour points
+      if (tool === "contour" && contourPoints.length > 0) {
+        const last = contourPoints[contourPoints.length - 1];
+        const lp = w2s(last.x, last.y);
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.7)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(lp.x, lp.y);
+        ctx.lineTo(sp.x, sp.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       if (isNodeSnap) {
-        ctx.arc(sp.x, sp.y, 7, 0, Math.PI * 2);
+        // Dark halo keeps the yellow node-snap ring crisp over bright colormaps
+        ctx.strokeStyle = "rgba(9, 13, 22, 0.9)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 7.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 7.5, 0, Math.PI * 2);
+        ctx.stroke();
       } else {
+        ctx.strokeStyle = lightCanvas ? "#0369a1" : "#38bdf8";
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
         ctx.moveTo(sp.x - 7, sp.y);
         ctx.lineTo(sp.x + 7, sp.y);
         ctx.moveTo(sp.x, sp.y - 7);
         ctx.lineTo(sp.x, sp.y + 7);
+        ctx.stroke();
       }
-      ctx.stroke();
     }
 
     // Pending segment/arc preview (shows true curved arc when Draw Arc is active)
@@ -758,6 +801,7 @@ export function FemmCanvas() {
     pendingStartNode,
     showGrid,
     gridSnap,
+    nodeSnap,
     gridStep,
     tool,
     defaultArcAngle,
@@ -780,6 +824,7 @@ export function FemmCanvas() {
     selectedPostLabels,
     snapWorldPoint,
     theme,
+    textScaleFactor,
   ]);
 
   // Native listener so preventDefault is honored. React's onWheel is passive,
@@ -856,7 +901,7 @@ export function FemmCanvas() {
         return;
       }
       if (tool === "probe") {
-        void probePoint(raw.x, raw.y);
+        void probePoint(snapped.x, snapped.y);
         return;
       }
       // Click nearest block label to toggle for Block Integrals
@@ -1070,7 +1115,8 @@ export function FemmCanvas() {
       const now = performance.now();
       if (now - lastProbeTsRef.current > 65) {
         lastProbeTsRef.current = now;
-        void probePoint(raw.x, raw.y);
+        const target = tool === "probe" ? snapWorldPoint(raw.x, raw.y) : raw;
+        void probePoint(target.x, target.y);
       }
     }
   };
@@ -1112,6 +1158,39 @@ export function FemmCanvas() {
   const activeFieldLabel =
     meta.fields.find((f) => f.key === fieldKey)?.label ?? fieldKey;
   const regionLegend = useMemo(() => getRegionLegend(doc), [doc]);
+  const hudSnap = useMemo(() => {
+    if (!cursorWorld) return null;
+    const isSnapTool =
+      (viewMode === "preprocess" &&
+        (tool === "node" || tool === "segment" || tool === "arc" || tool === "label" || tool === "contour")) ||
+      (viewMode === "solution" && (tool === "contour" || tool === "probe"));
+    if (!isSnapTool) {
+      return { x: cursorWorld.x, y: cursorWorld.y, snappedNode: -1 };
+    }
+    if (nodeSnap) {
+      const tolWorld = 14 / camera.zoom;
+      let bestIdx = -1;
+      let bestDist = tolWorld;
+      for (let i = 0; i < doc.nodes.length; i++) {
+        const d = Math.hypot(doc.nodes[i].x - cursorWorld.x, doc.nodes[i].y - cursorWorld.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx >= 0) {
+        return { x: doc.nodes[bestIdx].x, y: doc.nodes[bestIdx].y, snappedNode: bestIdx };
+      }
+    }
+    if (gridSnap && gridStep > 0) {
+      return {
+        x: Math.round(cursorWorld.x / gridStep) * gridStep,
+        y: Math.round(cursorWorld.y / gridStep) * gridStep,
+        snappedNode: -1,
+      };
+    }
+    return { x: cursorWorld.x, y: cursorWorld.y, snappedNode: -1 };
+  }, [cursorWorld, viewMode, tool, nodeSnap, gridSnap, gridStep, camera.zoom, doc.nodes]);
 
   return (
     <div
@@ -1135,142 +1214,146 @@ export function FemmCanvas() {
         }}
       />
 
-      {/* Top-center View Mode Pill */}
-      <div className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 p-1 shadow-lg backdrop-blur">
-        {(
-          [
-            {
-              id: "preprocess",
-              label: "Geometry",
-              disabled: false,
-              disabledReason: "",
-            },
-            {
-              id: "mesh",
-              label: mesh ? `Mesh (${mesh.numElements.toLocaleString()})` : "Mesh",
-              disabled: !mesh,
-              disabledReason:
-                "Mesh not generated yet. Click the Mesh button in the top-right toolbar to build the triangular mesh.",
-            },
-            {
-              id: "solution",
-              label: solution ? "Solution" : "Solution (Unsolved)",
-              disabled: !solution,
-              disabledReason:
-                "No field solution yet. Click the Solve button in the top-right toolbar to run the solver.",
-            },
-          ] as const
-        ).map((tab) => {
-          const btn = (
-            <button
-              onClick={() => {
-                if (!tab.disabled) setViewMode(tab.id);
-              }}
-              disabled={tab.disabled}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-                viewMode === tab.id
-                  ? "bg-sky-500 text-black shadow-sm"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-slate-50 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-300"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-
-          if (tab.disabled && tab.disabledReason) {
-            return (
-              <Tooltip key={tab.id}>
-                <TooltipTrigger render={<span className="inline-flex cursor-not-allowed" />}>
-                  {btn}
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={8} className="max-w-[240px] text-center">
-                  {tab.disabledReason}
-                </TooltipContent>
-              </Tooltip>
+      {/* Top Viewport Floating Bar (View Mode Pill + Viewport Controls) */}
+      <div className="pointer-events-none absolute top-3 inset-x-3 flex items-center justify-between gap-2">
+        <div className="hidden 2xl:block flex-1" />
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 p-1 shadow-lg backdrop-blur">
+          {(
+            [
+              {
+                id: "preprocess",
+                label: "Geometry",
+                disabled: false,
+                disabledReason: "",
+              },
+              {
+                id: "mesh",
+                label: mesh ? `Mesh (${mesh.numElements.toLocaleString()})` : "Mesh",
+                disabled: !mesh,
+                disabledReason:
+                  "Mesh not generated yet. Click the Mesh button in the top-right toolbar to build the triangular mesh.",
+              },
+              {
+                id: "solution",
+                label: solution ? "Solution" : "Solution (Unsolved)",
+                disabled: !solution,
+                disabledReason:
+                  "No field solution yet. Click the Solve button in the top-right toolbar to run the solver.",
+              },
+            ] as const
+          ).map((tab) => {
+            const btn = (
+              <button
+                onClick={() => {
+                  if (!tab.disabled) setViewMode(tab.id);
+                }}
+                disabled={tab.disabled}
+                className={`whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                  viewMode === tab.id
+                    ? "bg-sky-500 text-black shadow-sm"
+                    : "text-slate-300 hover:bg-slate-800 hover:text-slate-50 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-300"
+                }`}
+              >
+                {tab.label}
+              </button>
             );
-          }
 
-          return <React.Fragment key={tab.id}>{btn}</React.Fragment>;
-        })}
-      </div>
+            if (tab.disabled && tab.disabledReason) {
+              return (
+                <Tooltip key={tab.id}>
+                  <TooltipTrigger render={<span className="inline-flex cursor-not-allowed" />}>
+                    {btn}
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={8} className="max-w-[240px] text-center">
+                    {tab.disabledReason}
+                  </TooltipContent>
+                </Tooltip>
+              );
+            }
 
-      {/* Top-right Viewport Controls */}
-      <div className="absolute top-3 right-3 flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 p-1 shadow-lg backdrop-blur">
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-7 w-7 text-slate-300 hover:text-slate-50"
-          title="Zoom In"
-          onClick={() => setCamera((c) => ({ ...c, zoom: c.zoom * 1.3 }))}
-        >
-          <ZoomIn className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-7 w-7 text-slate-300 hover:text-slate-50"
-          title="Zoom Out"
-          onClick={() => setCamera((c) => ({ ...c, zoom: c.zoom / 1.3 }))}
-        >
-          <ZoomOut className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-7 w-7 text-slate-300 hover:text-slate-50"
-          title="Zoom to Fit"
-          onClick={zoomToFit}
-        >
-          <Maximize2 className="h-3.5 w-3.5" />
-        </Button>
-        <div className="mx-0.5 h-4 w-px bg-slate-700" />
-        <Button
-          size="icon"
-          variant="ghost"
-          className={`h-7 w-7 ${showGrid ? "bg-slate-800 text-sky-400" : "text-slate-400"}`}
-          title="Toggle Grid"
-          onClick={() => setSnapOptions({ showGrid: !showGrid })}
-        >
-          <Grid3X3 className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className={`h-7 w-7 ${showGeometryOverlay ? "bg-slate-800 text-sky-400" : "text-slate-400"}`}
-          title="Toggle Geometry Overlay"
-          onClick={() => setSnapOptions({ showGeometryOverlay: !showGeometryOverlay })}
-        >
-          <Layers className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className={`h-7 w-7 ${showRegionFills ? "bg-slate-800 text-sky-400" : "text-slate-400"}`}
-          title="Toggle Color-Coded Block Fills"
-          onClick={() => setSnapOptions({ showRegionFills: !showRegionFills })}
-        >
-          <Palette className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className={`h-7 w-7 ${showLabelsOverlay ? "bg-slate-800 text-sky-400" : "text-slate-400"}`}
-          title="Toggle Block Labels"
-          onClick={() => setSnapOptions({ showLabelsOverlay: !showLabelsOverlay })}
-        >
-          <Eye className="h-3.5 w-3.5" />
-        </Button>
+            return <React.Fragment key={tab.id}>{btn}</React.Fragment>;
+          })}
+        </div>
+
+        <div className="flex flex-1 justify-end">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 p-1 shadow-lg backdrop-blur">
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7 text-slate-300 hover:text-slate-50"
+              title="Zoom In"
+              onClick={() => setCamera((c) => ({ ...c, zoom: c.zoom * 1.3 }))}
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7 text-slate-300 hover:text-slate-50"
+              title="Zoom Out"
+              onClick={() => setCamera((c) => ({ ...c, zoom: c.zoom / 1.3 }))}
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7 text-slate-300 hover:text-slate-50"
+              title="Zoom to Fit"
+              onClick={zoomToFit}
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+            </Button>
+            <div className="mx-0.5 h-4 w-px bg-slate-700" />
+            <Button
+              size="icon"
+              variant="ghost"
+              className={`h-7 w-7 ${showGrid ? "bg-slate-800 text-sky-400" : "text-slate-400"}`}
+              title="Toggle Grid"
+              onClick={() => setSnapOptions({ showGrid: !showGrid })}
+            >
+              <Grid3X3 className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className={`h-7 w-7 ${showGeometryOverlay ? "bg-slate-800 text-sky-400" : "text-slate-400"}`}
+              title="Toggle Geometry Overlay"
+              onClick={() => setSnapOptions({ showGeometryOverlay: !showGeometryOverlay })}
+            >
+              <Layers className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className={`h-7 w-7 ${showRegionFills ? "bg-slate-800 text-sky-400" : "text-slate-400"}`}
+              title="Toggle Color-Coded Block Fills"
+              onClick={() => setSnapOptions({ showRegionFills: !showRegionFills })}
+            >
+              <Palette className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className={`h-7 w-7 ${showLabelsOverlay ? "bg-slate-800 text-sky-400" : "text-slate-400"}`}
+              title="Toggle Block Labels"
+              onClick={() => setSnapOptions({ showLabelsOverlay: !showLabelsOverlay })}
+            >
+              <Eye className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
       </div>
 
       {/* Region Color Legend (Geometry / Mesh Mode) */}
       {viewMode !== "solution" && showRegionFills && regionLegend.length > 0 && (
         <div className="pointer-events-none absolute bottom-3 right-3 max-w-[210px] rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-2 shadow-lg backdrop-blur">
-          <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="mb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-slate-400">
             Block Regions
           </div>
           <div className="space-y-1">
             {regionLegend.slice(0, 10).map((entry) => (
-              <div key={entry.key} className="flex items-center justify-between gap-2 text-[11px]">
+              <div key={entry.key} className="flex items-center justify-between gap-2 text-[0.6875rem]">
                 <span className="flex items-center gap-1.5 truncate text-slate-200">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-sm border border-white/25"
@@ -1278,7 +1361,7 @@ export function FemmCanvas() {
                   />
                   <span className="truncate">{entry.key}</span>
                 </span>
-                <span className="font-mono text-[10px] text-slate-400">{entry.count}</span>
+                <span className="font-mono text-[0.625rem] text-slate-400">{entry.count}</span>
               </div>
             ))}
           </div>
@@ -1288,11 +1371,11 @@ export function FemmCanvas() {
       {/* Colorbar Legend (Solution Mode) */}
       {viewMode === "solution" && solution && fieldData && showDensity && (
         <div className="absolute right-3 top-14 flex flex-col items-end rounded-lg border border-slate-700/80 bg-slate-900/90 p-2.5 shadow-lg backdrop-blur">
-          <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+          <div className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wider text-slate-300">
             {activeFieldLabel}
           </div>
           <div className="flex items-stretch gap-2">
-            <div className="flex flex-col justify-between text-right font-mono text-[10px] text-slate-300">
+            <div className="flex flex-col justify-between text-right font-mono text-[0.625rem] text-slate-300">
               <span>{fmtNum(displayMax, 3)}</span>
               <span>{fmtNum(displayMin + (displayMax - displayMin) * 0.75, 3)}</span>
               <span>{fmtNum(displayMin + (displayMax - displayMin) * 0.5, 3)}</span>
@@ -1304,23 +1387,29 @@ export function FemmCanvas() {
               style={{ background: getColormapCssGradient(colormap) }}
             />
           </div>
-          <div className="mt-1 text-[10px] font-mono text-slate-400">{fieldData.unit}</div>
+          <div className="mt-1 text-[0.625rem] font-mono text-slate-400">{fieldData.unit}</div>
         </div>
       )}
 
       {/* Bottom-left Coordinate + Live Field Probe HUD */}
       <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-2 rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[11px] text-slate-300 backdrop-blur">
+        <div className="flex items-center gap-2 rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[0.6875rem] text-slate-300 backdrop-blur">
           <Crosshair className="h-3 w-3 text-sky-400" />
           <span>
             {doc.problemType === 1 ? "r" : "x"}:{" "}
-            {cursorWorld ? cursorWorld.x.toFixed(3) : "—"} {unitName}
+            {hudSnap ? hudSnap.x.toFixed(3) : "—"} {unitName}
           </span>
           <span className="text-slate-600">|</span>
           <span>
             {doc.problemType === 1 ? "z" : "y"}:{" "}
-            {cursorWorld ? cursorWorld.y.toFixed(3) : "—"} {unitName}
+            {hudSnap ? hudSnap.y.toFixed(3) : "—"} {unitName}
           </span>
+          {hudSnap && hudSnap.snappedNode >= 0 && (
+            <>
+              <span className="text-slate-600">|</span>
+              <span className="text-amber-300">Node Snap</span>
+            </>
+          )}
           {gridSnap && (
             <>
               <span className="text-slate-600">|</span>
@@ -1330,7 +1419,7 @@ export function FemmCanvas() {
         </div>
 
         {viewMode === "solution" && probeResult && probeResult.inside && (
-          <div className="flex items-center gap-2.5 rounded-md border border-sky-500/40 bg-slate-900/95 px-2.5 py-1 font-mono text-[11px] text-sky-200 backdrop-blur">
+          <div className="flex items-center gap-2.5 rounded-md border border-sky-500/40 bg-slate-900/95 px-2.5 py-1 font-mono text-[0.6875rem] text-sky-200 backdrop-blur">
             {doc.physics === 0 && (
               <>
                 <span>|B| = {fmtNum(probeResult.Bmag)} T</span>

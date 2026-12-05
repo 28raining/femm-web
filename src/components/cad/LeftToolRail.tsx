@@ -57,14 +57,8 @@ export function LeftToolRail() {
     selection,
     past,
     future,
-    defaultArcAngle,
-    gridSnap,
-    nodeSnap,
-    gridStep,
     contourPoints,
     setTool,
-    setDefaultArcAngle,
-    setSnapOptions,
     setContourPoints,
     clearSelection,
     updateDoc,
@@ -231,7 +225,7 @@ export function LeftToolRail() {
             </h4>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-[11px] text-slate-400">Shift dX</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Shift dX</Label>
                 <Input
                   value={dx}
                   onChange={(e) => setDx(e.target.value)}
@@ -239,7 +233,7 @@ export function LeftToolRail() {
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Shift dY</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Shift dY</Label>
                 <Input
                   value={dy}
                   onChange={(e) => setDy(e.target.value)}
@@ -267,7 +261,7 @@ export function LeftToolRail() {
             <Separator className="bg-slate-800" />
             <div className="flex items-end gap-2">
               <div className="flex-1">
-                <Label className="text-[11px] text-slate-400">Rotate (deg around 0,0)</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Rotate (deg around 0,0)</Label>
                 <Input
                   value={rotDeg}
                   onChange={(e) => setRotDeg(e.target.value)}
@@ -328,77 +322,20 @@ export function LeftToolRail() {
         <Orbit className="h-4 w-4" />
       </Button>
 
-      {/* Bottom snap & arc settings */}
-      <div className="mt-auto flex flex-col items-center gap-1.5">
-        {contourPoints.length > 0 && (
+      {/* Bottom contour clear shortcut */}
+      {contourPoints.length > 0 && (
+        <div className="mt-auto flex flex-col items-center gap-1.5">
           <Button
             size="sm"
             variant="outline"
-            className="h-6 px-1.5 text-[10px] border-amber-500/50 text-amber-300"
+            className="h-6 px-1.5 text-[0.625rem] border-amber-500/50 text-amber-300"
             title="Clear Contour"
             onClick={() => setContourPoints([])}
           >
             Clr
           </Button>
-        )}
-        <Popover>
-          <PopoverTrigger
-            render={
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 w-9 px-0 text-[10px] font-mono text-slate-400 hover:text-slate-50"
-                title="Snap & Arc Settings"
-              >
-                SNAP
-              </Button>
-            }
-          />
-          <PopoverContent side="right" className="w-60 border-slate-700 bg-slate-900 text-slate-100">
-            <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs text-slate-300">Snap to Grid</Label>
-                <Switch
-                  checked={gridSnap}
-                  onCheckedChange={(v) => setSnapOptions({ gridSnap: v })}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <Label className="text-xs text-slate-300">Snap to Nodes</Label>
-                <Switch
-                  checked={nodeSnap}
-                  onCheckedChange={(v) => setSnapOptions({ nodeSnap: v })}
-                />
-              </div>
-              <div>
-                <Label className="text-[11px] text-slate-400">Grid Spacing</Label>
-                <Input
-                  type="number"
-                  step="any"
-                  value={gridStep}
-                  onChange={(e) =>
-                    setSnapOptions({ gridStep: Math.max(1e-4, parseFloat(e.target.value) || 1) })
-                  }
-                  className="mt-1 h-7 bg-slate-950 text-xs"
-                />
-              </div>
-              <div>
-                <Label className="text-[11px] text-slate-400">Default Arc Angle (deg)</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={180}
-                  value={defaultArcAngle}
-                  onChange={(e) =>
-                    setDefaultArcAngle(Math.max(1, Math.min(180, parseFloat(e.target.value) || 90)))
-                  }
-                  className="mt-1 h-7 bg-slate-950 text-xs"
-                />
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+        </div>
+      )}
 
       {/* Open Boundary (makeABC) Dialog */}
       <Dialog open={abcOpen} onOpenChange={setAbcOpen}>

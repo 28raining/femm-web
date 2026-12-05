@@ -168,7 +168,7 @@ export function TemplateDialog({
           <TabsContent value="motor" className="space-y-4 pt-3">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <Label className="text-[11px] text-slate-400">Stator Slots</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Stator Slots</Label>
                 <Input
                   type="number"
                   min={6}
@@ -182,7 +182,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Rotor Poles (even)</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Rotor Poles (even)</Label>
                 <Input
                   type="number"
                   min={2}
@@ -197,7 +197,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Stator Outer R (mm)</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Stator Outer R (mm)</Label>
                 <Input
                   type="number"
                   step="any"
@@ -207,7 +207,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Stator Bore R (mm)</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Stator Bore R (mm)</Label>
                 <Input
                   type="number"
                   step="any"
@@ -217,7 +217,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Slot Depth (mm)</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Slot Depth (mm)</Label>
                 <Input
                   type="number"
                   step="any"
@@ -227,7 +227,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Airgap (mm)</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Airgap (mm)</Label>
                 <Input
                   type="number"
                   step="0.1"
@@ -240,7 +240,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Magnet Thickness (mm)</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Magnet Thickness (mm)</Label>
                 <Input
                   type="number"
                   step="0.2"
@@ -250,7 +250,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Magnet Arc Fraction</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Magnet Arc Fraction</Label>
                 <Input
                   type="number"
                   step="0.05"
@@ -267,7 +267,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Stack Depth (mm)</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Stack Depth (mm)</Label>
                 <Input
                   type="number"
                   step="any"
@@ -277,7 +277,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Turns / Slot</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Turns / Slot</Label>
                 <Input
                   type="number"
                   value={motor.turnsPerSlot}
@@ -288,7 +288,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Peak Phase Current (A)</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Peak Phase Current (A)</Label>
                 <Input
                   type="number"
                   step="any"
@@ -298,7 +298,7 @@ export function TemplateDialog({
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-slate-400">Tooth Width Ratio</Label>
+                <Label className="text-[0.6875rem] text-slate-400">Tooth Width Ratio</Label>
                 <Input
                   type="number"
                   step="0.02"
@@ -420,19 +420,19 @@ export function TemplateDialog({
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-slate-100">{ex.title}</span>
-                          <Badge className={`text-[10px] ${badge.color}`}>{badge.label}</Badge>
+                          <Badge className={`text-[0.625rem] ${badge.color}`}>{badge.label}</Badge>
                         </div>
-                        <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
+                        <p className="mt-1 text-[0.6875rem] text-slate-400 leading-relaxed">
                           {ex.description}
                         </p>
                       </div>
                       <div className="flex items-center justify-between pt-1">
-                        <span className="font-mono text-[10px] text-slate-500">{ex.file}</span>
+                        <span className="font-mono text-[0.625rem] text-slate-500">{ex.file}</span>
                         <div className="flex gap-1.5">
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-6 px-2 text-[11px]"
+                            className="h-6 px-2 text-[0.6875rem]"
                             disabled={loadingFile === ex.file}
                             onClick={() => void loadExample(ex, false)}
                           >
@@ -440,7 +440,7 @@ export function TemplateDialog({
                           </Button>
                           <Button
                             size="sm"
-                            className="h-6 px-2.5 text-[11px]"
+                            className="h-6 px-2.5 text-[0.6875rem]"
                             disabled={loadingFile === ex.file}
                             onClick={() => void loadExample(ex, true)}
                           >

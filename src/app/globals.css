@@ -141,6 +141,12 @@
   html {
     @apply font-sans;
   }
+  html[data-text-scale="medium"] {
+    font-size: 115%;
+  }
+  html[data-text-scale="max"] {
+    font-size: 130%;
+  }
 }
 
 /* The studio is painted with slate utilities. In light mode those steps

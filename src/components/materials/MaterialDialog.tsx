@@ -56,7 +56,7 @@ function BHCurvePreview({ points }: { points: BHPoint[] }) {
 
   return (
     <div className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-      <div className="mb-1 flex justify-between text-[10px] text-slate-400">
+      <div className="mb-1 flex justify-between text-[0.625rem] text-slate-400">
         <span>B (Tesla) vs H (A/m)</span>
         <span className="font-mono">{points.length} pts</span>
       </div>
@@ -199,13 +199,13 @@ export function MaterialDialog({
                         <div className="min-w-0">
                           <div className="truncate font-medium">{it.material.name}</div>
                           {it.folderPath.length > 0 && (
-                            <div className="truncate text-[10px] text-slate-500">
+                            <div className="truncate text-[0.625rem] text-slate-500">
                               {it.folderPath.join(" / ")}
                             </div>
                           )}
                         </div>
                         {inDoc && (
-                          <Badge className="ml-2 shrink-0 bg-emerald-500/15 text-emerald-300 border-emerald-500/30 text-[9px]">
+                          <Badge className="ml-2 shrink-0 bg-emerald-500/15 text-emerald-300 border-emerald-500/30 text-[0.5625rem]">
                             In Model
                           </Badge>
                         )}
@@ -223,7 +223,7 @@ export function MaterialDialog({
               <div className="space-y-3">
                 <div>
                   <h4 className="text-sm font-semibold text-slate-50">{selected.material.name}</h4>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[0.6875rem] text-slate-400">
                     {selected.folderPath.join(" › ") || "Root Library"}
                   </p>
                 </div>
@@ -231,7 +231,7 @@ export function MaterialDialog({
                 {doc.physics === 0 && (
                   <>
                     <BHCurvePreview points={(selected.material as MagMaterial).bhCurve} />
-                    <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px]">
+                    <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[0.6875rem]">
                       <div>μx / μy: {(selected.material as MagMaterial).muX} / {(selected.material as MagMaterial).muY}</div>
                       <div>Hc: {(selected.material as MagMaterial).hc} A/m</div>
                       <div>σ: {(selected.material as MagMaterial).sigma} MS/m</div>
@@ -288,12 +288,12 @@ export function MaterialDialog({
             {/* Quick custom material creator for magnetics */}
             {doc.physics === 0 && (
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 space-y-2">
-                <div className="text-[11px] font-semibold text-slate-300">
+                <div className="text-[0.6875rem] font-semibold text-slate-300">
                   Quick Custom Linear / PM Material
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <Label className="text-[10px] text-slate-400">Name</Label>
+                    <Label className="text-[0.625rem] text-slate-400">Name</Label>
                     <Input
                       placeholder="Custom Iron"
                       value={customName}
@@ -302,7 +302,7 @@ export function MaterialDialog({
                     />
                   </div>
                   <div>
-                    <Label className="text-[10px] text-slate-400">μr</Label>
+                    <Label className="text-[0.625rem] text-slate-400">μr</Label>
                     <Input
                       type="number"
                       value={customMu}
@@ -311,7 +311,7 @@ export function MaterialDialog({
                     />
                   </div>
                   <div>
-                    <Label className="text-[10px] text-slate-400">Hc (A/m)</Label>
+                    <Label className="text-[0.625rem] text-slate-400">Hc (A/m)</Label>
                     <Input
                       type="number"
                       value={customHc}

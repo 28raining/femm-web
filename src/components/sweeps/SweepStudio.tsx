@@ -83,7 +83,7 @@ function SweepChart({
     <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
       <div className="mb-1 flex items-center justify-between text-xs text-slate-300">
         <span className="font-medium">{yLabel}</span>
-        <span className="text-[11px] text-slate-400">vs {xLabel}</span>
+        <span className="text-[0.6875rem] text-slate-400">vs {xLabel}</span>
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} className="h-48 w-full">
         {/* Grid lines */}
@@ -334,7 +334,7 @@ export function SweepStudio({
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div className="col-span-2">
-              <Label className="text-[11px] text-slate-400">Sweep Parameter</Label>
+              <Label className="text-[0.6875rem] text-slate-400">Sweep Parameter</Label>
               <select
                 value={activeMode}
                 onChange={(e) => {
@@ -362,7 +362,7 @@ export function SweepStudio({
             </div>
 
             <div className="col-span-2">
-              <Label className="text-[11px] text-slate-400">Plot Metric</Label>
+              <Label className="text-[0.6875rem] text-slate-400">Plot Metric</Label>
               <select
                 value={metric}
                 onChange={(e) => setMetric(e.target.value as MetricKey)}
@@ -379,7 +379,7 @@ export function SweepStudio({
             </div>
 
             <div>
-              <Label className="text-[11px] text-slate-400">Start</Label>
+              <Label className="text-[0.6875rem] text-slate-400">Start</Label>
               <Input
                 type="number"
                 step="any"
@@ -389,7 +389,7 @@ export function SweepStudio({
               />
             </div>
             <div>
-              <Label className="text-[11px] text-slate-400">End</Label>
+              <Label className="text-[0.6875rem] text-slate-400">End</Label>
               <Input
                 type="number"
                 step="any"
@@ -399,7 +399,7 @@ export function SweepStudio({
               />
             </div>
             <div>
-              <Label className="text-[11px] text-slate-400">Steps (2–61)</Label>
+              <Label className="text-[0.6875rem] text-slate-400">Steps (2–61)</Label>
               <Input
                 type="number"
                 min={2}
@@ -412,7 +412,7 @@ export function SweepStudio({
             <div>
               {activeMode === "group_rotate" ? (
                 <>
-                  <Label className="text-[11px] text-slate-400">Rotor Group #</Label>
+                  <Label className="text-[0.6875rem] text-slate-400">Rotor Group #</Label>
                   <Input
                     type="number"
                     value={targetGroup}
@@ -422,7 +422,7 @@ export function SweepStudio({
                 </>
               ) : activeMode === "circuit_amps" ? (
                 <>
-                  <Label className="text-[11px] text-slate-400">Circuit</Label>
+                  <Label className="text-[0.6875rem] text-slate-400">Circuit</Label>
                   <select
                     value={targetName}
                     onChange={(e) => setTargetName(e.target.value)}
@@ -437,7 +437,7 @@ export function SweepStudio({
                 </>
               ) : (
                 <>
-                  <Label className="text-[11px] text-slate-400">Sliding Band</Label>
+                  <Label className="text-[0.6875rem] text-slate-400">Sliding Band</Label>
                   <select
                     value={targetName || ageBoundaries[0]?.name || ""}
                     onChange={(e) => setTargetName(e.target.value)}
@@ -458,7 +458,7 @@ export function SweepStudio({
             <div className="flex-1">
               {running && (
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[11px] text-slate-400">
+                  <div className="flex justify-between text-[0.6875rem] text-slate-400">
                     <span>Solving in parallel Web Workers...</span>
                     <span className="font-mono">
                       {progress.done} / {progress.total}
@@ -471,7 +471,7 @@ export function SweepStudio({
                 </div>
               )}
               {!running && wallMs !== null && (
-                <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-500/30 font-mono text-[11px]">
+                <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-500/30 font-mono text-[0.6875rem]">
                   Completed {results.length} steps in {(wallMs / 1000).toFixed(2)}s wall time
                 </Badge>
               )}
@@ -520,21 +520,21 @@ export function SweepStudio({
           {stats && (
             <div className="grid grid-cols-4 gap-2 font-mono text-xs">
               <div className="rounded-md border border-slate-800 bg-slate-950 p-2">
-                <div className="text-[10px] font-sans text-slate-400">Average</div>
+                <div className="text-[0.625rem] font-sans text-slate-400">Average</div>
                 <div className="text-sky-300 font-semibold">{fmt(stats.avg)}</div>
               </div>
               <div className="rounded-md border border-slate-800 bg-slate-950 p-2">
-                <div className="text-[10px] font-sans text-slate-400">Peak-to-Peak</div>
+                <div className="text-[0.625rem] font-sans text-slate-400">Peak-to-Peak</div>
                 <div className="text-amber-300 font-semibold">{fmt(stats.pp)}</div>
               </div>
               <div className="rounded-md border border-slate-800 bg-slate-950 p-2">
-                <div className="text-[10px] font-sans text-slate-400">Min / Max</div>
-                <div className="text-slate-200 text-[11px]">
+                <div className="text-[0.625rem] font-sans text-slate-400">Min / Max</div>
+                <div className="text-slate-200 text-[0.6875rem]">
                   {fmt(stats.min, 3)} / {fmt(stats.max, 3)}
                 </div>
               </div>
               <div className="rounded-md border border-slate-800 bg-slate-950 p-2">
-                <div className="text-[10px] font-sans text-slate-400">Ripple %</div>
+                <div className="text-[0.625rem] font-sans text-slate-400">Ripple %</div>
                 <div className="text-emerald-300 font-semibold">{stats.ripple.toFixed(1)}%</div>
               </div>
             </div>

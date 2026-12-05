@@ -84,13 +84,13 @@ export function McpDialog({ open, onOpenChange }: McpDialogProps) {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
               Quick Example (Playwright / Chrome DevTools MCP)
             </span>
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 px-2 text-[11px] text-slate-300"
+              className="h-6 px-2 text-[0.6875rem] text-slate-300"
               onClick={() => void copySnippet()}
             >
               {copied ? (
@@ -104,13 +104,13 @@ export function McpDialog({ open, onOpenChange }: McpDialogProps) {
               )}
             </Button>
           </div>
-          <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] text-sky-200">
+          <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[0.6875rem] text-sky-200">
             {SNIPPET}
           </pre>
         </div>
 
         <div className="space-y-1.5">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
             Registered MCP Tools ({FEMM_MCP_TOOLS.length})
           </div>
           <ScrollArea className="h-56 rounded-lg border border-slate-800 bg-slate-950/70 p-2">
@@ -123,7 +123,7 @@ export function McpDialog({ open, onOpenChange }: McpDialogProps) {
                   <div className="font-mono text-xs font-semibold text-sky-300">
                     {tool.name}
                   </div>
-                  <div className="mt-0.5 text-[11px] leading-snug text-slate-400">
+                  <div className="mt-0.5 text-[0.6875rem] leading-snug text-slate-400">
                     {tool.description}
                   </div>
                 </div>

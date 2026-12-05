@@ -81,7 +81,7 @@ function MiniLineChart({
 
   return (
     <div className="rounded-md border border-slate-800 bg-slate-950 p-2">
-      <div className="mb-1 flex items-center justify-between text-[10px] text-slate-400">
+      <div className="mb-1 flex items-center justify-between text-[0.625rem] text-slate-400">
         <span>{yLabel}</span>
         <span>vs {xLabel}</span>
       </div>
@@ -256,12 +256,12 @@ export function InspectorPanel({
                     <span className="font-semibold text-sky-300">
                       Block Label #{selection.labels[0]}
                     </span>
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-[0.625rem]">
                       Group {singleLabel.inGroup}
                     </Badge>
                   </div>
                   <div>
-                    <Label className="text-[11px] text-slate-400">Material</Label>
+                    <Label className="text-[0.6875rem] text-slate-400">Material</Label>
                     <select
                       value={singleLabel.blockType}
                       onChange={(e) => {
@@ -287,7 +287,7 @@ export function InspectorPanel({
                   {doc.physics === 0 && (
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-[11px] text-slate-400">Circuit</Label>
+                        <Label className="text-[0.6875rem] text-slate-400">Circuit</Label>
                         <select
                           value={singleLabel.inCircuit}
                           onChange={(e) => {
@@ -310,7 +310,7 @@ export function InspectorPanel({
                         </select>
                       </div>
                       <div>
-                        <Label className="text-[11px] text-slate-400">Turns</Label>
+                        <Label className="text-[0.6875rem] text-slate-400">Turns</Label>
                         <Input
                           type="number"
                           value={singleLabel.turns}
@@ -330,7 +330,7 @@ export function InspectorPanel({
                   )}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Label className="text-[11px] text-slate-400">Mesh Max Size (0=auto)</Label>
+                      <Label className="text-[0.6875rem] text-slate-400">Mesh Max Size (0=auto)</Label>
                       <Input
                         type="number"
                         step="any"
@@ -348,7 +348,7 @@ export function InspectorPanel({
                       />
                     </div>
                     <div>
-                      <Label className="text-[11px] text-slate-400">Group</Label>
+                      <Label className="text-[0.6875rem] text-slate-400">Group</Label>
                       <Input
                         type="number"
                         value={singleLabel.inGroup}
@@ -368,7 +368,7 @@ export function InspectorPanel({
                   {doc.physics === 0 && (
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-[11px] text-slate-400">Mag Dir (deg)</Label>
+                        <Label className="text-[0.6875rem] text-slate-400">Mag Dir (deg)</Label>
                         <Input
                           type="number"
                           step="any"
@@ -386,7 +386,7 @@ export function InspectorPanel({
                         />
                       </div>
                       <div>
-                        <Label className="text-[11px] text-slate-400">Mag Formula</Label>
+                        <Label className="text-[0.6875rem] text-slate-400">Mag Formula</Label>
                         <Input
                           placeholder="e.g. theta"
                           value={singleLabel.magDirFctn}
@@ -412,7 +412,7 @@ export function InspectorPanel({
                   <div className="font-semibold text-sky-300">Node #{selection.nodes[0]}</div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Label className="text-[11px] text-slate-400">X</Label>
+                      <Label className="text-[0.6875rem] text-slate-400">X</Label>
                       <Input
                         type="number"
                         step="any"
@@ -430,7 +430,7 @@ export function InspectorPanel({
                       />
                     </div>
                     <div>
-                      <Label className="text-[11px] text-slate-400">Y</Label>
+                      <Label className="text-[0.6875rem] text-slate-400">Y</Label>
                       <Input
                         type="number"
                         step="any"
@@ -457,7 +457,7 @@ export function InspectorPanel({
                     {singleSeg ? `Segment #${selection.segments[0]}` : `Arc #${selection.arcs[0]}`}
                   </div>
                   <div>
-                    <Label className="text-[11px] text-slate-400">Boundary Condition</Label>
+                    <Label className="text-[0.6875rem] text-slate-400">Boundary Condition</Label>
                     <select
                       value={(singleSeg ?? singleArc)!.boundaryMarker}
                       onChange={(e) => {
@@ -492,7 +492,7 @@ export function InspectorPanel({
                   </div>
                   {doc.physics !== 0 && (
                     <div>
-                      <Label className="text-[11px] text-slate-400">Conductor</Label>
+                      <Label className="text-[0.6875rem] text-slate-400">Conductor</Label>
                       <select
                         value={(singleSeg ?? singleArc)!.inConductor}
                         onChange={(e) => {
@@ -528,7 +528,7 @@ export function InspectorPanel({
                   )}
                   {singleArc && (
                     <div>
-                      <Label className="text-[11px] text-slate-400">Arc Sweep (deg)</Label>
+                      <Label className="text-[0.6875rem] text-slate-400">Arc Sweep (deg)</Label>
                       <Input
                         type="number"
                         min={1}
@@ -553,17 +553,17 @@ export function InspectorPanel({
               {/* Problem Definition */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
                     Problem Definition
                   </h3>
-                  <Badge className="bg-sky-500/15 text-sky-300 border-sky-500/30 text-[10px]">
+                  <Badge className="bg-sky-500/15 text-sky-300 border-sky-500/30 text-[0.625rem]">
                     {meta.name}
                   </Badge>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-[11px] text-slate-400">Geometry</Label>
+                    <Label className="text-[0.6875rem] text-slate-400">Geometry</Label>
                     <select
                       value={doc.problemType}
                       onChange={(e) =>
@@ -576,7 +576,7 @@ export function InspectorPanel({
                     </select>
                   </div>
                   <div>
-                    <Label className="text-[11px] text-slate-400">Length Units</Label>
+                    <Label className="text-[0.6875rem] text-slate-400">Length Units</Label>
                     <select
                       value={doc.lengthUnits}
                       onChange={(e) =>
@@ -595,7 +595,7 @@ export function InspectorPanel({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-[11px] text-slate-400">
+                    <Label className="text-[0.6875rem] text-slate-400">
                       Depth ({LENGTH_UNITS[doc.lengthUnits]})
                     </Label>
                     <Input
@@ -610,7 +610,7 @@ export function InspectorPanel({
                   </div>
                   {(doc.physics === 0 || doc.physics === 3) && (
                     <div>
-                      <Label className="text-[11px] text-slate-400">Frequency (Hz)</Label>
+                      <Label className="text-[0.6875rem] text-slate-400">Frequency (Hz)</Label>
                       <Input
                         type="number"
                         step="any"
@@ -626,7 +626,7 @@ export function InspectorPanel({
                 </div>
 
                 <div className="flex items-center justify-between pt-0.5">
-                  <Label className="text-[11px] text-slate-400">SmartMesh Refinement</Label>
+                  <Label className="text-[0.6875rem] text-slate-400">SmartMesh Refinement</Label>
                   <Switch
                     checked={doc.smartMesh}
                     onCheckedChange={(v) => updateDoc((d) => ({ ...d, smartMesh: v }))}
@@ -639,13 +639,13 @@ export function InspectorPanel({
               {/* Materials Section */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
                     Materials ({doc.materials.length})
                   </h3>
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-6 px-2 text-[11px] border-slate-700 bg-slate-900"
+                    className="h-6 px-2 text-[0.6875rem] border-slate-700 bg-slate-900"
                     onClick={onOpenMaterialLibrary}
                   >
                     <BookOpen className="mr-1 h-3 w-3" /> Library &amp; B-H
@@ -659,7 +659,7 @@ export function InspectorPanel({
                     >
                       <div className="truncate">
                         <div className="font-medium text-slate-200 truncate">{m.name}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">
+                        <div className="text-[0.625rem] text-slate-400 font-mono">
                           {"muX" in m &&
                             (m.bhCurve.length > 0
                               ? `Nonlinear B-H (${m.bhCurve.length} pts)`
@@ -694,13 +694,13 @@ export function InspectorPanel({
               {/* Circuits / Conductors Section */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
                     {meta.circuitTerm} ({doc.circuits.length})
                   </h3>
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-6 px-1.5 text-[11px] text-sky-400"
+                    className="h-6 px-1.5 text-[0.6875rem] text-sky-400"
                     onClick={addDefaultCircuit}
                   >
                     <Plus className="mr-0.5 h-3 w-3" /> Add
@@ -740,7 +740,7 @@ export function InspectorPanel({
                     </div>
                     {doc.physics === 0 && (
                       <div className="flex items-center gap-2">
-                        <Label className="text-[10px] text-slate-400 w-12">Amps</Label>
+                        <Label className="text-[0.625rem] text-slate-400 w-12">Amps</Label>
                         <Input
                           type="number"
                           step="any"
@@ -767,7 +767,7 @@ export function InspectorPanel({
                     )}
                     {doc.physics === 1 && "v" in c && (
                       <div className="flex items-center gap-2">
-                        <Label className="text-[10px] text-slate-400 w-12">Voltage</Label>
+                        <Label className="text-[0.625rem] text-slate-400 w-12">Voltage</Label>
                         <Input
                           type="number"
                           step="any"
@@ -786,7 +786,7 @@ export function InspectorPanel({
                     )}
                     {doc.physics === 2 && "t" in c && (
                       <div className="flex items-center gap-2">
-                        <Label className="text-[10px] text-slate-400 w-12">Temp (K)</Label>
+                        <Label className="text-[0.625rem] text-slate-400 w-12">Temp (K)</Label>
                         <Input
                           type="number"
                           step="any"
@@ -812,13 +812,13 @@ export function InspectorPanel({
               {/* Boundaries Section */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
                     Boundaries ({doc.boundaries.length})
                   </h3>
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-6 px-1.5 text-[11px] text-sky-400"
+                    className="h-6 px-1.5 text-[0.6875rem] text-sky-400"
                     onClick={addDefaultBoundary}
                   >
                     <Plus className="mr-0.5 h-3 w-3" /> Add
@@ -831,7 +831,7 @@ export function InspectorPanel({
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-medium text-slate-200 truncate">{b.name}</span>
-                      <Badge variant="secondary" className="text-[10px] bg-slate-800">
+                      <Badge variant="secondary" className="text-[0.625rem] bg-slate-800">
                         {doc.physics === 0
                           ? ["Prescribed A", "Skin Depth", "Mixed", "SDI", "Periodic", "Anti-Per", "Sliding Band (P)", "Sliding Band (AP)"][
                               b.format
@@ -841,7 +841,7 @@ export function InspectorPanel({
                     </div>
                     {doc.physics === 0 && (b.format === 6 || b.format === 7) && (
                       <div className="flex items-center gap-2 pt-1">
-                        <Label className="text-[10px] text-sky-300 whitespace-nowrap">
+                        <Label className="text-[0.625rem] text-sky-300 whitespace-nowrap">
                           Rotor Shift (°)
                         </Label>
                         <Input
@@ -879,12 +879,12 @@ export function InspectorPanel({
               <div className="space-y-4 text-xs">
                 {/* Visualization Controls */}
                 <div className="space-y-2.5">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
                     Field Visualization
                   </h3>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Label className="text-[11px] text-slate-400">Quantity</Label>
+                      <Label className="text-[0.6875rem] text-slate-400">Quantity</Label>
                       <select
                         value={fieldKey}
                         onChange={(e) => void switchField(e.target.value)}
@@ -898,7 +898,7 @@ export function InspectorPanel({
                       </select>
                     </div>
                     <div>
-                      <Label className="text-[11px] text-slate-400">Colormap</Label>
+                      <Label className="text-[0.6875rem] text-slate-400">Colormap</Label>
                       <select
                         value={colormap}
                         onChange={(e) =>
@@ -948,7 +948,7 @@ export function InspectorPanel({
 
                   {showContours && (
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] text-slate-400">
+                      <div className="flex justify-between text-[0.6875rem] text-slate-400">
                         <span>{meta.contourLabel}</span>
                         <span className="font-mono">{numContours}</span>
                       </div>
@@ -967,7 +967,7 @@ export function InspectorPanel({
 
                   {solution.frequency > 0 && (
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] text-slate-400">
+                      <div className="flex justify-between text-[0.6875rem] text-slate-400">
                         <span>AC Harmonic Phase ({solution.frequency} Hz)</span>
                         <span className="font-mono">{phaseDeg}°</span>
                       </div>
@@ -985,7 +985,7 @@ export function InspectorPanel({
                   )}
 
                   <div className="flex items-center justify-between pt-1">
-                    <span className="text-[11px] text-slate-400">Auto Scale Range</span>
+                    <span className="text-[0.6875rem] text-slate-400">Auto Scale Range</span>
                     <Switch
                       checked={autoScale}
                       onCheckedChange={(v) =>
@@ -1000,7 +1000,7 @@ export function InspectorPanel({
                   {!autoScale && (
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-[10px] text-slate-400">Min</Label>
+                        <Label className="text-[0.625rem] text-slate-400">Min</Label>
                         <Input
                           type="number"
                           step="any"
@@ -1012,7 +1012,7 @@ export function InspectorPanel({
                         />
                       </div>
                       <div>
-                        <Label className="text-[10px] text-slate-400">Max</Label>
+                        <Label className="text-[0.625rem] text-slate-400">Max</Label>
                         <Input
                           type="number"
                           step="any"
@@ -1032,7 +1032,7 @@ export function InspectorPanel({
                 {/* Air-Gap Sliding Band Results (Motor Design Highlight!) */}
                 {solution.airGaps.length > 0 && (
                   <div className="space-y-2">
-                    <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+                    <h3 className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-emerald-400">
                       <Sparkles className="h-3.5 w-3.5" /> Air-Gap Sliding Band
                     </h3>
                     {solution.airGaps.map((ag, idx) => (
@@ -1042,19 +1042,19 @@ export function InspectorPanel({
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-emerald-200">{ag.name}</span>
-                          <span className="font-mono text-[10px] text-slate-400">
+                          <span className="font-mono text-[0.625rem] text-slate-400">
                             θ={ag.innerAngle}°
                           </span>
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+                        <div className="grid grid-cols-2 gap-1.5 font-mono text-[0.6875rem]">
                           <div className="rounded bg-slate-950/70 p-1.5">
-                            <div className="text-[9px] text-slate-400">Torque</div>
+                            <div className="text-[0.5625rem] text-slate-400">Torque</div>
                             <div className="text-emerald-300 font-semibold">
                               {fmt(ag.torque)} N·m
                             </div>
                           </div>
                           <div className="rounded bg-slate-950/70 p-1.5">
-                            <div className="text-[9px] text-slate-400">Gap Energy</div>
+                            <div className="text-[0.5625rem] text-slate-400">Gap Energy</div>
                             <div className="text-sky-300">{fmt(ag.energy)} J</div>
                           </div>
                         </div>
@@ -1062,7 +1062,7 @@ export function InspectorPanel({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-6 flex-1 text-[10px] border-emerald-500/30 bg-slate-950/60"
+                            className="h-6 flex-1 text-[0.625rem] border-emerald-500/30 bg-slate-950/60"
                             onClick={async () => {
                               const gp = await femmEngine.computeGapPlot(idx, 2, 240);
                               if (gp.ok && gp.angles && gp.values) {
@@ -1079,7 +1079,7 @@ export function InspectorPanel({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-6 flex-1 text-[10px] border-emerald-500/30 bg-slate-950/60"
+                            className="h-6 flex-1 text-[0.625rem] border-emerald-500/30 bg-slate-950/60"
                             onClick={async () => {
                               const gp = await femmEngine.computeGapPlot(idx, 3, 240);
                               if (gp.ok && gp.angles && gp.values) {
@@ -1111,20 +1111,20 @@ export function InspectorPanel({
                 {/* Circuits / Conductors Summary */}
                 {solution.circuits.length > 0 && (
                   <div className="space-y-2">
-                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
                       {meta.circuitTerm} Results
                     </h3>
                     <div className="space-y-1.5">
                       {solution.circuits.map((c, idx) => (
                         <div
                           key={idx}
-                          className="rounded-md border border-slate-800 bg-slate-900/70 p-2 font-mono text-[11px]"
+                          className="rounded-md border border-slate-800 bg-slate-900/70 p-2 font-mono text-[0.6875rem]"
                         >
                           <div className="font-sans font-semibold text-slate-200 mb-1">
                             {String(c.name)}
                           </div>
                           {doc.physics === 0 && (
-                            <div className="grid grid-cols-2 gap-1 text-[10px]">
+                            <div className="grid grid-cols-2 gap-1 text-[0.625rem]">
                               <span className="text-slate-400">
                                 I = {fmt((c.amps as { re: number })?.re)} A
                               </span>
@@ -1148,7 +1148,7 @@ export function InspectorPanel({
                             </div>
                           )}
                           {doc.physics === 1 && (
-                            <div className="grid grid-cols-2 gap-1 text-[10px]">
+                            <div className="grid grid-cols-2 gap-1 text-[0.625rem]">
                               <span className="text-slate-400">V = {fmt(c.voltage)} V</span>
                               <span className="text-sky-300">Q = {fmt(c.charge)} C</span>
                               {Math.abs(Number(c.voltage) || 0) > 1e-12 && (
@@ -1159,13 +1159,13 @@ export function InspectorPanel({
                             </div>
                           )}
                           {doc.physics === 2 && (
-                            <div className="grid grid-cols-2 gap-1 text-[10px]">
+                            <div className="grid grid-cols-2 gap-1 text-[0.625rem]">
                               <span className="text-slate-400">T = {fmt(c.temperature)} K</span>
                               <span className="text-amber-300">Q = {fmt(c.heatFlux)} W</span>
                             </div>
                           )}
                           {doc.physics === 3 && (
-                            <div className="grid grid-cols-2 gap-1 text-[10px]">
+                            <div className="grid grid-cols-2 gap-1 text-[0.625rem]">
                               <span className="text-slate-400">
                                 V = {fmt((c.voltage as { re: number })?.re)} V
                               </span>
@@ -1184,21 +1184,21 @@ export function InspectorPanel({
                 {/* Block Integrals */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <h3 className="flex items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
                       <Layers className="h-3.5 w-3.5" /> Block Integrals
                     </h3>
                     {selectedPostLabels.length > 0 && (
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-5 px-1.5 text-[10px] text-slate-400"
+                        className="h-5 px-1.5 text-[0.625rem] text-slate-400"
                         onClick={() => void setSelectedPostLabels([])}
                       >
                         Clear ({selectedPostLabels.length})
                       </Button>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[0.6875rem] text-slate-400">
                     Click regions in the viewport or select a group to integrate:
                   </p>
                   <div className="flex flex-wrap gap-1">
@@ -1207,7 +1207,7 @@ export function InspectorPanel({
                         key={g}
                         size="sm"
                         variant="outline"
-                        className="h-6 px-2 text-[10px] border-slate-700 bg-slate-900"
+                        className="h-6 px-2 text-[0.625rem] border-slate-700 bg-slate-900"
                         onClick={() => {
                           const matching = solution.labels
                             .filter((l) => l.inGroup === g)
@@ -1220,7 +1220,7 @@ export function InspectorPanel({
                     ))}
                   </div>
                   {blockIntegrals && (
-                    <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5 space-y-1 font-mono text-[11px]">
+                    <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5 space-y-1 font-mono text-[0.6875rem]">
                       {Object.entries(blockIntegrals)
                         .filter(([, v]) => typeof v === "number")
                         .map(([k, v]) => (
@@ -1238,14 +1238,14 @@ export function InspectorPanel({
                 {/* Contour Line Plot */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">
                       Contour &amp; Line Plot
                     </h3>
                     {contourPoints.length > 0 && (
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-5 px-1.5 text-[10px] text-slate-400"
+                        className="h-5 px-1.5 text-[0.625rem] text-slate-400"
                         onClick={() => setContourPoints([])}
                       >
                         Clear
@@ -1253,7 +1253,7 @@ export function InspectorPanel({
                     )}
                   </div>
                   {contourPoints.length < 2 ? (
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[0.6875rem] text-slate-400">
                       Select the Contour tool (C) and click 2+ points on the canvas to extract line integrals &amp; XY plots.
                     </p>
                   ) : (
@@ -1280,7 +1280,7 @@ export function InspectorPanel({
                             }
                           />
                           {linePlot.integrals && (
-                            <div className="rounded-md border border-slate-800 bg-slate-900/80 p-2 font-mono text-[10px] space-y-0.5">
+                            <div className="rounded-md border border-slate-800 bg-slate-900/80 p-2 font-mono text-[0.625rem] space-y-0.5">
                               {Object.entries(linePlot.integrals).map(([k, v]) => (
                                 <div key={k} className="flex justify-between">
                                   <span className="text-slate-400">{k}</span>
@@ -1316,7 +1316,7 @@ export function InspectorPanel({
         {/* === SOLVER LOG TAB === */}
         <TabsContent value="logs" className="mt-0 flex-1 overflow-hidden">
           <ScrollArea className="h-full p-3">
-            <div className="space-y-1 font-mono text-[11px] text-slate-300">
+            <div className="space-y-1 font-mono text-[0.6875rem] text-slate-300">
               {solveLogs.length === 0 ? (
                 <p className="text-slate-500">No solver output yet. Click Solve to run {meta.solver}.wasm.</p>
               ) : (
