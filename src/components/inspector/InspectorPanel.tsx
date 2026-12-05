@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NumberInput } from "@/components/ui/number-input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
@@ -311,15 +312,16 @@ export function InspectorPanel({
                       </div>
                       <div>
                         <Label className="text-[0.6875rem] text-slate-400">Turns</Label>
-                        <Input
-                          type="number"
+                        <NumberInput
+                          key={`label-turns-${selection.labels[0]}`}
+                          integer
                           value={singleLabel.turns}
-                          onChange={(e) => {
+                          onValueChange={(turns) => {
                             const idx = selection.labels[0];
                             updateDoc((d) => ({
                               ...d,
                               blockLabels: d.blockLabels.map((b, i) =>
-                                i === idx ? { ...b, turns: parseInt(e.target.value, 10) || 0 } : b
+                                i === idx ? { ...b, turns } : b
                               ),
                             }));
                           }}
@@ -331,16 +333,16 @@ export function InspectorPanel({
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Label className="text-[0.6875rem] text-slate-400">Mesh Max Size (0=auto)</Label>
-                      <Input
-                        type="number"
-                        step="any"
+                      <NumberInput
+                        key={`label-maxarea-${selection.labels[0]}`}
+                        min={0}
                         value={singleLabel.maxArea}
-                        onChange={(e) => {
+                        onValueChange={(maxArea) => {
                           const idx = selection.labels[0];
                           updateDoc((d) => ({
                             ...d,
                             blockLabels: d.blockLabels.map((b, i) =>
-                              i === idx ? { ...b, maxArea: parseFloat(e.target.value) || 0 } : b
+                              i === idx ? { ...b, maxArea } : b
                             ),
                           }));
                         }}
@@ -349,15 +351,16 @@ export function InspectorPanel({
                     </div>
                     <div>
                       <Label className="text-[0.6875rem] text-slate-400">Group</Label>
-                      <Input
-                        type="number"
+                      <NumberInput
+                        key={`label-group-${selection.labels[0]}`}
+                        integer
                         value={singleLabel.inGroup}
-                        onChange={(e) => {
+                        onValueChange={(inGroup) => {
                           const idx = selection.labels[0];
                           updateDoc((d) => ({
                             ...d,
                             blockLabels: d.blockLabels.map((b, i) =>
-                              i === idx ? { ...b, inGroup: parseInt(e.target.value, 10) || 0 } : b
+                              i === idx ? { ...b, inGroup } : b
                             ),
                           }));
                         }}
@@ -369,16 +372,15 @@ export function InspectorPanel({
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <Label className="text-[0.6875rem] text-slate-400">Mag Dir (deg)</Label>
-                        <Input
-                          type="number"
-                          step="any"
+                        <NumberInput
+                          key={`label-magdir-${selection.labels[0]}`}
                           value={singleLabel.magDir}
-                          onChange={(e) => {
+                          onValueChange={(magDir) => {
                             const idx = selection.labels[0];
                             updateDoc((d) => ({
                               ...d,
                               blockLabels: d.blockLabels.map((b, i) =>
-                                i === idx ? { ...b, magDir: parseFloat(e.target.value) || 0 } : b
+                                i === idx ? { ...b, magDir } : b
                               ),
                             }));
                           }}
@@ -413,16 +415,15 @@ export function InspectorPanel({
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Label className="text-[0.6875rem] text-slate-400">X</Label>
-                      <Input
-                        type="number"
-                        step="any"
+                      <NumberInput
+                        key={`node-x-${selection.nodes[0]}`}
                         value={singleNode.x}
-                        onChange={(e) => {
+                        onValueChange={(x) => {
                           const idx = selection.nodes[0];
                           updateDoc((d) => ({
                             ...d,
                             nodes: d.nodes.map((n, i) =>
-                              i === idx ? { ...n, x: parseFloat(e.target.value) || 0 } : n
+                              i === idx ? { ...n, x } : n
                             ),
                           }));
                         }}
@@ -431,16 +432,15 @@ export function InspectorPanel({
                     </div>
                     <div>
                       <Label className="text-[0.6875rem] text-slate-400">Y</Label>
-                      <Input
-                        type="number"
-                        step="any"
+                      <NumberInput
+                        key={`node-y-${selection.nodes[0]}`}
                         value={singleNode.y}
-                        onChange={(e) => {
+                        onValueChange={(y) => {
                           const idx = selection.nodes[0];
                           updateDoc((d) => ({
                             ...d,
                             nodes: d.nodes.map((n, i) =>
-                              i === idx ? { ...n, y: parseFloat(e.target.value) || 0 } : n
+                              i === idx ? { ...n, y } : n
                             ),
                           }));
                         }}
@@ -529,17 +529,17 @@ export function InspectorPanel({
                   {singleArc && (
                     <div>
                       <Label className="text-[0.6875rem] text-slate-400">Arc Sweep (deg)</Label>
-                      <Input
-                        type="number"
+                      <NumberInput
+                        key={`arc-sweep-${selection.arcs[0]}`}
                         min={1}
                         max={180}
                         value={singleArc.arcLength}
-                        onChange={(e) => {
+                        onValueChange={(arcLength) => {
                           const idx = selection.arcs[0];
                           updateDoc((d) => ({
                             ...d,
                             arcs: d.arcs.map((a, i) =>
-                              i === idx ? { ...a, arcLength: parseFloat(e.target.value) || 90 } : a
+                              i === idx ? { ...a, arcLength } : a
                             ),
                           }));
                         }}
@@ -598,27 +598,19 @@ export function InspectorPanel({
                     <Label className="text-[0.6875rem] text-slate-400">
                       Depth ({LENGTH_UNITS[doc.lengthUnits]})
                     </Label>
-                    <Input
-                      type="number"
-                      step="any"
+                    <NumberInput
                       value={doc.depth}
-                      onChange={(e) =>
-                        updateDoc((d) => ({ ...d, depth: parseFloat(e.target.value) || 1 }))
-                      }
+                      onValueChange={(depth) => updateDoc((d) => ({ ...d, depth }))}
                       className="mt-1 h-7 bg-slate-900 text-xs"
                     />
                   </div>
                   {(doc.physics === 0 || doc.physics === 3) && (
                     <div>
                       <Label className="text-[0.6875rem] text-slate-400">Frequency (Hz)</Label>
-                      <Input
-                        type="number"
-                        step="any"
+                      <NumberInput
                         min={0}
                         value={doc.frequency ?? 0}
-                        onChange={(e) =>
-                          updateDoc((d) => ({ ...d, frequency: parseFloat(e.target.value) || 0 }))
-                        }
+                        onValueChange={(frequency) => updateDoc((d) => ({ ...d, frequency }))}
                         className="mt-1 h-7 bg-slate-900 text-xs"
                       />
                     </div>
@@ -741,11 +733,9 @@ export function InspectorPanel({
                     {doc.physics === 0 && (
                       <div className="flex items-center gap-2">
                         <Label className="text-[0.625rem] text-slate-400 w-12">Amps</Label>
-                        <Input
-                          type="number"
-                          step="any"
+                        <NumberInput
                           value={(c as MagCircuit).amps.re}
-                          onChange={(e) =>
+                          onValueChange={(re) =>
                             updateDoc((d) => ({
                               ...d,
                               circuits: d.circuits.map((item, i) =>
@@ -754,7 +744,7 @@ export function InspectorPanel({
                                       ...(item as MagCircuit),
                                       amps: {
                                         ...(item as MagCircuit).amps,
-                                        re: parseFloat(e.target.value) || 0,
+                                        re,
                                       },
                                     }
                                   : item
@@ -768,15 +758,13 @@ export function InspectorPanel({
                     {doc.physics === 1 && "v" in c && (
                       <div className="flex items-center gap-2">
                         <Label className="text-[0.625rem] text-slate-400 w-12">Voltage</Label>
-                        <Input
-                          type="number"
-                          step="any"
+                        <NumberInput
                           value={c.v}
-                          onChange={(e) =>
+                          onValueChange={(v) =>
                             updateDoc((d) => ({
                               ...d,
                               circuits: d.circuits.map((item, i) =>
-                                i === idx ? { ...item, v: parseFloat(e.target.value) || 0 } : item
+                                i === idx ? { ...item, v } : item
                               ),
                             }))
                           }
@@ -787,15 +775,13 @@ export function InspectorPanel({
                     {doc.physics === 2 && "t" in c && (
                       <div className="flex items-center gap-2">
                         <Label className="text-[0.625rem] text-slate-400 w-12">Temp (K)</Label>
-                        <Input
-                          type="number"
-                          step="any"
+                        <NumberInput
                           value={c.t}
-                          onChange={(e) =>
+                          onValueChange={(t) =>
                             updateDoc((d) => ({
                               ...d,
                               circuits: d.circuits.map((item, i) =>
-                                i === idx ? { ...item, t: parseFloat(e.target.value) || 0 } : item
+                                i === idx ? { ...item, t } : item
                               ),
                             }))
                           }
@@ -844,18 +830,16 @@ export function InspectorPanel({
                         <Label className="text-[0.625rem] text-sky-300 whitespace-nowrap">
                           Rotor Shift (°)
                         </Label>
-                        <Input
-                          type="number"
-                          step="any"
+                        <NumberInput
                           value={(b as MagBoundary).innerAngle}
-                          onChange={(e) =>
+                          onValueChange={(innerAngle) =>
                             updateDoc((d) => ({
                               ...d,
                               boundaries: d.boundaries.map((item, i) =>
                                 i === idx
                                   ? {
                                       ...(item as MagBoundary),
-                                      innerAngle: parseFloat(e.target.value) || 0,
+                                      innerAngle,
                                     }
                                   : item
                               ),
@@ -1001,25 +985,17 @@ export function InspectorPanel({
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <Label className="text-[0.625rem] text-slate-400">Min</Label>
-                        <Input
-                          type="number"
-                          step="any"
+                        <NumberInput
                           value={scaleMin}
-                          onChange={(e) =>
-                            setPlotOptions({ scaleMin: parseFloat(e.target.value) || 0 })
-                          }
+                          onValueChange={(scaleMin) => setPlotOptions({ scaleMin })}
                           className="h-7 bg-slate-900 font-mono text-xs"
                         />
                       </div>
                       <div>
                         <Label className="text-[0.625rem] text-slate-400">Max</Label>
-                        <Input
-                          type="number"
-                          step="any"
+                        <NumberInput
                           value={scaleMax}
-                          onChange={(e) =>
-                            setPlotOptions({ scaleMax: parseFloat(e.target.value) || 1 })
-                          }
+                          onValueChange={(scaleMax) => setPlotOptions({ scaleMax })}
                           className="h-7 bg-slate-900 font-mono text-xs"
                         />
                       </div>
