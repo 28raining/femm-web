@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Circle,
   CircleDot,
   Crosshair,
+  ExternalLink,
   GitBranch,
   Minus,
   MousePointer2,
@@ -35,6 +36,7 @@ import {
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { FEMM_DOCS_URLS } from "@/lib/femm/error-help";
 import {
   deleteSelectedGeometry,
   rotateSelection,
@@ -54,6 +56,7 @@ const TOOLS: Array<{ id: CadTool; label: string; shortcut: string; icon: React.C
 
 export function LeftToolRail() {
   const {
+    doc,
     viewMode,
     solution,
     tool,
@@ -81,6 +84,33 @@ export function LeftToolRail() {
   const [abcCy, setAbcCy] = useState(0);
   const [abcUseAuto, setAbcUseAuto] = useState(true);
   const [abcBcType, setAbcBcType] = useState(0);
+  const [abcFillInterior, setAbcFillInterior] = useState(true);
+  const [abcBgMaterial, setAbcBgMaterial] = useState("Air");
+
+  const bgMaterialOptions = useMemo(() => {
+    const names = doc.materials
+      .map((m) => m.name)
+      .filter((name) => name !== "<Inf>" && !/^[ue]\d+$/.test(name));
+    const unique = Array.from(new Set(names));
+    const hasAir = unique.includes("Air");
+    const rest = unique.filter((n) => n !== "Air");
+    return [
+      { value: "Air", label: hasAir ? "Air" : "Air (will be added to model)" },
+      ...rest.map((n) => ({ value: n, label: n })),
+    ];
+  }, [doc.materials]);
+
+  const effectiveBgMaterial = bgMaterialOptions.some((o) => o.value === abcBgMaterial)
+    ? abcBgMaterial
+    : "Air";
+
+  const hasExistingFixedOuterBc = useMemo(() => {
+    const isFixedOuter = (marker: string) => marker === "A=0" || marker === "V=0";
+    return (
+      doc.arcs.some((a) => isFixedOuter(a.boundaryMarker)) ||
+      doc.segments.some((s) => isFixedOuter(s.boundaryMarker))
+    );
+  }, [doc.arcs, doc.segments]);
 
   const [dx, setDx] = useState("0");
   const [dy, setDy] = useState("0");
@@ -360,7 +390,16 @@ export function LeftToolRail() {
           <DialogHeader>
             <DialogTitle>Create Open Boundary (IABC)</DialogTitle>
             <DialogDescription className="text-slate-400">
-              Uses FEMM 5.0&apos;s native <code>makeABC</code> generator to surround your geometry with nested annular layers approximating infinity.
+              Uses FEMM 5.0&apos;s native <code>makeABC</code> generator to surround your geometry with nested annular layers approximating infinity.{" "}
+              <a
+                href={FEMM_DOCS_URLS.openBoundary}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 text-sky-400 underline underline-offset-2 hover:text-sky-300"
+              >
+                FEMM Open Boundary Guide
+                <ExternalLink className="h-3 w-3" />
+              </a>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2 text-xs">
@@ -421,6 +460,47 @@ export function LeftToolRail() {
                 </div>
               </div>
             )}
+
+            <Separator className="bg-slate-800" />
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="abc-fill-interior">Auto-label interior gap</Label>
+                <Switch
+                  id="abc-fill-interior"
+                  checked={abcFillInterior}
+                  onCheckedChange={setAbcFillInterior}
+                />
+              </div>
+              {abcFillInterior ? (
+                <div>
+                  <Label htmlFor="abc-bg-material" className="text-slate-400">
+                    Background Material
+                  </Label>
+                  <select
+                    id="abc-bg-material"
+                    value={effectiveBgMaterial}
+                    onChange={(e) => setAbcBgMaterial(e.target.value)}
+                    className="mt-1 h-8 w-full rounded-md border border-slate-700 bg-slate-950 px-2 text-xs"
+                  >
+                    {bgMaterialOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <p className="text-[0.6875rem] text-slate-400">
+                  FEMM&apos;s <code>makeABC</code> only labels the outer IABC shells. Place a Block Label (<code>B</code>) in the space between your model and the inner ring before solving.
+                </p>
+              )}
+              {hasExistingFixedOuterBc && (
+                <p className="rounded-md border border-amber-500/35 bg-amber-950/30 px-2.5 py-1.5 text-[0.6875rem] text-amber-200">
+                  Note: this model already has an <code>A=0</code> / <code>V=0</code> boundary on existing edges, which will shield fields from reaching the open boundary unless cleared.
+                </p>
+              )}
+            </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAbcOpen(false)}>
@@ -435,6 +515,8 @@ export function LeftToolRail() {
                   cy: abcCy,
                   bcType: abcBcType,
                   useAuto: abcUseAuto,
+                  fillInterior: abcFillInterior,
+                  backgroundMaterial: effectiveBgMaterial,
                 });
                 setAbcOpen(false);
               }}

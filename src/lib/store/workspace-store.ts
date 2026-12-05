@@ -13,7 +13,7 @@ import {
   type SolutionSummary,
   type VectorFieldData,
 } from "../femm/types";
-import { getDocumentBounds } from "../femm/geometry";
+import { addOpenBoundaryBackgroundLabel, getDocumentBounds } from "../femm/geometry";
 import { femmEngine } from "../worker-pool";
 
 function computeNiceGridStep(doc: FemmDocument): number {
@@ -132,7 +132,16 @@ export interface WorkspaceState {
   setSelectedPostLabels: (indices: number[]) => Promise<void>;
   evaluateContour: (plotType?: number) => Promise<void>;
   runEnforcePSLG: () => Promise<void>;
-  runMakeABC: (opts: { nLayers: number; radius: number; cx: number; cy: number; bcType: number; useAuto: boolean }) => Promise<void>;
+  runMakeABC: (opts: {
+    nLayers: number;
+    radius: number;
+    cx: number;
+    cy: number;
+    bcType: number;
+    useAuto: boolean;
+    fillInterior?: boolean;
+    backgroundMaterial?: string;
+  }) => Promise<void>;
   importDxfText: (dxfText: string) => Promise<void>;
   clearError: () => void;
 }
@@ -577,8 +586,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       if (!res.ok || !res.text) throw new Error(res.error || "Open boundary failed");
       const parsed = await femmEngine.parseDocument(doc.physics, res.text);
       if (parsed.ok && parsed.doc) {
-        get().updateDoc(() => parsed.doc!);
-        set({ statusMessage: `Created ${opts.nLayers}-layer asymptotic open boundary (IABC)` });
+        let nextDoc = parsed.doc;
+        let bgNote = "";
+        if (opts.fillInterior !== false) {
+          const filled = addOpenBoundaryBackgroundLabel(doc, nextDoc, {
+            radius: opts.radius,
+            cx: opts.cx,
+            cy: opts.cy,
+            useAuto: opts.useAuto,
+            backgroundMaterial: opts.backgroundMaterial,
+          });
+          nextDoc = filled.doc;
+          if (filled.added) {
+            bgNote = ` with "${filled.material}" interior label`;
+          }
+        }
+        get().updateDoc(() => nextDoc);
+        set({
+          statusMessage: `Created ${opts.nLayers}-layer asymptotic open boundary (IABC)${bgNote}`,
+        });
       }
     } catch (err) {
       set({ errorMessage: err instanceof Error ? err.message : String(err) });

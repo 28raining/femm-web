@@ -7,6 +7,7 @@ import {
   Bot,
   Cpu,
   Download,
+  ExternalLink,
   FileCode2,
   FolderOpen,
   Grid,
@@ -49,6 +50,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FemmCanvas } from "@/components/viewport/FemmCanvas";
 import { withBasePath } from "@/lib/base-path";
+import { getErrorHelp } from "@/lib/femm/error-help";
 import { installBrowserMcp } from "@/lib/mcp/browser-mcp";
 import {
   createEmptyDocument,
@@ -426,17 +428,41 @@ export function FemmWorkbench() {
       </header>
 
       {/* Error Toast Banner */}
-      {errorMessage && (
-        <div className="flex items-center justify-between gap-3 border-b border-rose-500/40 bg-rose-950/80 px-4 py-1.5 text-xs text-rose-100">
-          <div className="flex items-center gap-2 min-w-0">
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-200" />
-            <span className="truncate">{errorMessage}</span>
+      {errorMessage && (() => {
+        const help = getErrorHelp(errorMessage, doc.physics);
+        return (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-rose-500/40 bg-rose-950/90 px-4 py-1.5 text-xs text-rose-100"
+          >
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-200" />
+              <span className="break-words" title={errorMessage}>
+                {errorMessage}
+              </span>
+              {help.hint && (
+                <span className="text-rose-200/90">— {help.hint}</span>
+              )}
+              <a
+                href={help.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 font-medium text-white underline underline-offset-2 hover:text-sky-200"
+              >
+                {help.label}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <button
+              onClick={clearError}
+              aria-label="Dismiss error"
+              className="shrink-0 text-rose-100 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
-          <button onClick={clearError} className="text-rose-100 hover:text-white">
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Main 3-Pane CAD & Post-Processing Workspace */}
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
