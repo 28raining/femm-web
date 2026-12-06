@@ -85,6 +85,8 @@ export interface WorkspaceState {
   scaleMin: number;
   scaleMax: number;
 
+  isBooting: boolean;
+  bootMessage: string;
   isSolving: boolean;
   solveLogs: string[];
   lastSolveMs: number | null;
@@ -101,6 +103,7 @@ export interface WorkspaceState {
 
   // Actions
   initEngine: () => Promise<void>;
+  setBootState: (isBooting: boolean, bootMessage?: string) => void;
   setProjectMeta: (id: string, name: string) => void;
   loadDocument: (doc: FemmDocument, name?: string, id?: string) => void;
   updateDoc: (updater: (doc: FemmDocument) => FemmDocument, recordHistory?: boolean) => void;
@@ -196,10 +199,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   scaleMin: 0,
   scaleMax: 2,
 
+  isBooting: true,
+  bootMessage: "Loading FEMM 5.0 WebAssembly engine…",
   isSolving: false,
   solveLogs: [],
   lastSolveMs: null,
-  statusMessage: "Ready",
+  statusMessage: "Loading FEMM 5.0 WebAssembly engine…",
   errorMessage: null,
 
   cursorWorld: null,
@@ -219,12 +224,20 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
+  setBootState: (isBooting, bootMessage) =>
+    set((s) => ({
+      isBooting,
+      bootMessage: bootMessage ?? s.bootMessage,
+      statusMessage: isBooting && bootMessage ? bootMessage : s.statusMessage,
+    })),
+
   setProjectMeta: (projectId, projectName) => set({ projectId, projectName }),
 
   loadDocument: (doc, name, id) => {
     const meta = PHYSICS_META[doc.physics];
     set((s) => ({
       doc,
+      isBooting: false,
       projectName: name ?? s.projectName,
       projectId: id ?? `proj-${Date.now()}`,
       dirty: false,

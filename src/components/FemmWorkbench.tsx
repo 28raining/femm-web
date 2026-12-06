@@ -77,12 +77,14 @@ export function FemmWorkbench() {
     femmBuild,
     doc,
     solutionText,
+    isBooting,
     isMeshing,
     isSolving,
     lastSolveMs,
     statusMessage,
     errorMessage,
     initEngine,
+    setBootState,
     loadDocument,
     loadRawFile,
     runMeshPreview,
@@ -112,23 +114,30 @@ export function FemmWorkbench() {
     return installBrowserMcp();
   }, []);
 
-  // Boot WASM engine and auto-load the official FEMM 5.0 SPM Motor example
+  // Boot WASM engine and auto-load the official FEMM 5.0 SPM Motor example in parallel
   useEffect(() => {
     if (bootStartedRef.current) return;
     bootStartedRef.current = true;
     (async () => {
-      await initEngine();
+      setBootState(true, "Loading FEMM 5.0 WebAssembly engine…");
+      const examplePromise = fetch(withBasePath("/femm-data/examples/my_SPM_motor_AGB.fem"))
+        .then((resp) => (resp.ok ? resp.text() : null))
+        .catch(() => null);
       try {
-        const resp = await fetch(withBasePath("/femm-data/examples/my_SPM_motor_AGB.fem"));
-        if (resp.ok) {
-          const text = await resp.text();
+        await initEngine();
+        setBootState(true, "Loading default SPM motor model…");
+        const text = await examplePromise;
+        // Skip overwriting if the user already loaded/created a document while booting
+        if (text && useWorkspaceStore.getState().doc.nodes.length === 0) {
           await loadRawFile(0, "my_SPM_motor_AGB.fem", text, false);
+        } else if (useWorkspaceStore.getState().doc.nodes.length === 0) {
+          useWorkspaceStore.setState({ statusMessage: "Ready" });
         }
-      } catch {
-        // leave empty doc if example fetch fails
+      } finally {
+        setBootState(false);
       }
     })();
-  }, [initEngine, loadRawFile]);
+  }, [initEngine, loadRawFile, setBootState]);
 
   const handleFileImport = async (file: File) => {
     const text = await file.text();
@@ -393,7 +402,7 @@ export function FemmWorkbench() {
           <Button
             size="sm"
             variant="outline"
-            disabled={isMeshing || isSolving || doc.nodes.length === 0}
+            disabled={isBooting || isMeshing || isSolving || doc.nodes.length === 0}
             onClick={() => void runMeshPreview()}
             className="h-8 border-slate-700 bg-slate-900 px-2.5 text-xs text-slate-200 hover:bg-slate-800"
           >
@@ -417,7 +426,7 @@ export function FemmWorkbench() {
           ) : (
             <Button
               size="sm"
-              disabled={doc.nodes.length === 0}
+              disabled={isBooting || doc.nodes.length === 0}
               onClick={() => void runSolve()}
               className="h-8 bg-sky-500 px-3.5 text-xs font-semibold text-black hover:bg-sky-400"
             >
@@ -488,7 +497,10 @@ export function FemmWorkbench() {
             Client-Side WASM ({meta.solver}.wasm)
           </span>
           <span className="text-slate-700">|</span>
-          <span className="truncate">{statusMessage}</span>
+          <span className="flex items-center gap-1.5 truncate">
+            {isBooting && <Loader2 className="h-3 w-3 shrink-0 animate-spin text-sky-400" />}
+            <span className="truncate">{statusMessage}</span>
+          </span>
         </div>
         <div className="flex items-center gap-3 shrink-0 font-mono text-[0.625rem]">
           {lastSolveMs !== null && (

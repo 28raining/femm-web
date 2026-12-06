@@ -6,6 +6,7 @@ import {
   Eye,
   Grid3X3,
   Layers,
+  Loader2,
   Maximize2,
   Palette,
   ZoomIn,
@@ -68,6 +69,8 @@ export function FemmCanvas() {
   const {
     projectId,
     doc,
+    isBooting,
+    bootMessage,
     viewMode,
     tool,
     selection,
@@ -1495,8 +1498,30 @@ export function FemmCanvas() {
         )}
       </div>
 
-      {/* Helpful empty canvas hint */}
-      {doc.nodes.length === 0 && (
+      {/* Startup loading overlay (prerendered into static HTML so frame 0 shows loading) */}
+      {isBooting && doc.nodes.length === 0 && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+        >
+          <div className="flex w-80 max-w-[90%] flex-col items-center gap-3 rounded-xl border border-slate-700/80 bg-slate-900/90 px-6 py-5 text-center shadow-xl backdrop-blur">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-500/40 bg-sky-500/15">
+              <Loader2 className="h-5 w-5 animate-spin text-sky-400" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-100">Initializing FEMM Web</p>
+              <p className="mt-1 text-xs text-slate-400">{bootMessage}</p>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div className="h-full w-2/3 animate-pulse rounded-full bg-sky-500/80" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Helpful empty canvas hint (only after startup finishes) */}
+      {!isBooting && doc.nodes.length === 0 && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="rounded-xl border border-slate-700/80 bg-slate-900/85 px-6 py-4 text-center backdrop-blur">
             <p className="text-sm font-medium text-slate-200">Empty Canvas</p>
