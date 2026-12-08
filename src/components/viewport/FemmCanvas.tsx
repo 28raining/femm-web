@@ -179,10 +179,6 @@ export function FemmCanvas() {
     }
   }, []);
 
-  useEffect(() => {
-    rendererRef.current?.setColormap(colormap);
-  }, [colormap]);
-
   // Upload mesh / solution geometry into WebGL2 buffers
   useEffect(() => {
     const r = rendererRef.current;
@@ -289,6 +285,7 @@ export function FemmCanvas() {
         cx: camera.cx,
         cy: camera.cy,
         zoom: camera.zoom * dpr,
+        colormap,
         showRegions:
           showRegionFills &&
           !!regionMesh &&
@@ -307,7 +304,7 @@ export function FemmCanvas() {
             : lightCanvas
               ? [0.08, 0.1, 0.16, 0.35]
               : [1.0, 1.0, 1.0, 0.16],
-        showContours: viewMode === "solution" && !!solution && showContours,
+        showContours: viewMode === "solution" && !!solution && showContours && numContours > 0,
         contourColor: showDensity
           ? [0.06, 0.08, 0.12, 0.72]
           : lightCanvas
@@ -848,8 +845,10 @@ export function FemmCanvas() {
     solution,
     fieldData,
     vectorData,
+    colormap,
     showDensity,
     showContours,
+    numContours,
     showMeshOverlay,
     showVectors,
     autoScale,
