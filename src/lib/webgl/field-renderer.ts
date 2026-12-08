@@ -124,6 +124,8 @@ export class FemmWebGLRenderer {
   private contourBuf: WebGLBuffer;
   private contourVertCount = 0;
 
+  private currentColormap: ColormapId | null = null;
+
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", {
       antialias: true,
@@ -185,6 +187,8 @@ export class FemmWebGLRenderer {
   }
 
   setColormap(id: ColormapId) {
+    if (this.currentColormap === id) return;
+    this.currentColormap = id;
     const gl = this.gl;
     const lut = buildColormapLUT(id);
     gl.bindTexture(gl.TEXTURE_2D, this.lutTex);
@@ -363,6 +367,7 @@ export class FemmWebGLRenderer {
     cx: number;
     cy: number;
     zoom: number; // pixels per world unit
+    colormap?: ColormapId;
     showRegions?: boolean;
     showDensity: boolean;
     minVal: number;
@@ -372,6 +377,9 @@ export class FemmWebGLRenderer {
     showContours: boolean;
     contourColor: [number, number, number, number];
   }) {
+    if (opts.colormap) {
+      this.setColormap(opts.colormap);
+    }
     const gl = this.gl;
     gl.viewport(0, 0, opts.width, opts.height);
     gl.clearColor(0, 0, 0, 0);
